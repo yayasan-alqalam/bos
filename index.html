@@ -852,14 +852,26 @@
   <div id="bosUserModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
     <form onsubmit="submitBosUserForm(event)" class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden text-xs">
       <div class="bg-teal-950 text-white px-5 py-3.5 flex items-center justify-between">
-        <h3 class="font-extrabold text-sm">Form User ARKAS BOSP</h3>
+        <h3 id="bosUserModalTitle" class="font-extrabold text-sm">Tambah User ARKAS BOSP</h3>
         <button type="button" onclick="closeModal('bosUserModal')" class="text-teal-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div class="p-5 space-y-3">
         <input type="hidden" id="usrBosId">
         <div class="grid grid-cols-2 gap-2">
-          <div><label class="block font-bold mb-1">Username</label><input id="usrBosUsername" type="text" required class="w-full border rounded-xl px-3 py-2"></div>
-          <div><label class="block font-bold mb-1">Password</label><input id="usrBosPwd" type="password" placeholder="(kosong = tetap)" class="w-full border rounded-xl px-3 py-2"></div>
+          <div>
+            <label class="block font-bold mb-1">Username</label>
+            <input id="usrBosUsername" type="text" required autocomplete="off" placeholder="misal: bendahara.sdit" class="w-full border rounded-xl px-3 py-2 font-mono">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Password <span id="usrBosPwdBadge" class="text-[10px] font-normal text-slate-500">(opsional)</span></label>
+            <div class="relative">
+              <input id="usrBosPwd" type="password" autocomplete="new-password" placeholder="••••••••" class="w-full border rounded-xl pl-3 pr-9 py-2">
+              <button type="button" onclick="toggleBosUserPwdVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" title="Tampilkan / Sembunyikan Password">
+                <i id="usrBosPwdEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <p id="usrBosPwdHint" class="text-[10px] text-slate-500 mt-1">Kosongkan untuk password default (bos2026).</p>
+          </div>
         </div>
         <div><label class="block font-bold mb-1">Nama Lengkap</label><input id="usrBosNama" type="text" required class="w-full border rounded-xl px-3 py-2"></div>
         <div class="grid grid-cols-2 gap-2">
@@ -881,10 +893,17 @@
             </select>
           </div>
         </div>
+        <div>
+          <label class="block font-bold mb-1">Status Akun</label>
+          <select id="usrBosStatus" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold">
+            <option value="Aktif">Aktif</option>
+            <option value="Nonaktif">Nonaktif</option>
+          </select>
+        </div>
       </div>
       <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
         <button type="button" onclick="closeModal('bosUserModal')" class="px-4 py-2 rounded-xl border font-bold">Batal</button>
-        <button type="submit" class="px-5 py-2 rounded-xl bg-teal-700 text-white font-extrabold">Simpan User</button>
+        <button id="btnSubmitBosUser" type="submit" class="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold">Simpan User</button>
       </div>
     </form>
   </div>
@@ -2184,7 +2203,21 @@
       document.getElementById('setBatasHonorInput').value = s.BATAS_PERSEN_HONOR || '50';
       document.getElementById('setTarifSditInput').value = s.TARIF_BOS_SDIT || '900000';
       document.getElementById('setTarifSmpitInput').value = s.TARIF_BOS_SMPIT || '1100000';
-      document.getElementById('bosUsersTableBody').innerHTML = (bosState.users || []).map(u => `<tr><td class="p-2 font-mono font-bold">${escHtml(u.Username)}</td><td class="p-2">${escHtml(u.Nama_Lengkap)}</td><td class="p-2"><span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-900 font-bold text-[10px]">${escHtml(u.Role)}</span> ${escHtml(u.Unit_Akses)}</td><td class="p-2 text-center"><button type="button" onclick="deleteBosUserUI('${escHtml(u.ID_User)}')" class="text-rose-700 font-bold text-[10px]">Hapus</button></td></tr>`).join('');
+      document.getElementById('bosUsersTableBody').innerHTML = (bosState.users || []).map(u => {
+        const isNonaktif = String(u.Status_Aktif || 'Aktif').trim().toLowerCase() !== 'aktif';
+        const statusBadge = isNonaktif ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-bold text-[9px]">Nonaktif</span>' : '';
+        return `<tr>
+          <td class="p-2 font-mono font-bold">${escHtml(u.Username)}${statusBadge}</td>
+          <td class="p-2">${escHtml(u.Nama_Lengkap)}</td>
+          <td class="p-2"><span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-900 font-bold text-[10px]">${escHtml(u.Role)}</span> ${escHtml(u.Unit_Akses)}</td>
+          <td class="p-2 text-center whitespace-nowrap">
+            <div class="inline-flex items-center justify-center gap-1.5">
+              <button type="button" onclick="openBosUserModal('${escHtml(u.ID_User)}')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-[10px] transition">Edit</button>
+              <button type="button" onclick="deleteBosUserUI('${escHtml(u.ID_User)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[10px] transition">Hapus</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
       document.getElementById('bosSpreadsheetInfoBox').innerHTML = `Spreadsheet ARKAS BOS: <a href="${escHtml(bosState.bosSpreadsheetUrl || '#')}" target="_blank" class="underline font-bold text-teal-800">${escHtml(bosState.bosSpreadsheetName || 'DATABASE_ARKAS_BOS_AL_QALAM')}</a>`;
     }
 
@@ -2203,19 +2236,84 @@
       await reloadBosData(true, true);
     }
 
-    function openBosUserModal() { document.getElementById('usrBosId').value = ''; document.getElementById('usrBosUsername').value = ''; document.getElementById('usrBosPwd').value = ''; document.getElementById('usrBosNama').value = ''; openModal('bosUserModal'); }
+    function toggleBosUserPwdVisibility() {
+      const inp = document.getElementById('usrBosPwd');
+      const icon = document.getElementById('usrBosPwdEyeIcon');
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      if (icon) icon.setAttribute('data-lucide', show ? 'eye-off' : 'eye');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function openBosUserModal(userId) {
+      const u = userId ? (bosState.users || []).find(x => String(x.ID_User || '') === String(userId)) : null;
+      document.getElementById('usrBosId').value = u ? u.ID_User : '';
+      document.getElementById('usrBosUsername').value = u ? (u.Username || '') : '';
+      const pwdInp = document.getElementById('usrBosPwd');
+      if (pwdInp) {
+        pwdInp.value = '';
+        pwdInp.type = 'password';
+        pwdInp.placeholder = u ? 'Kosong = tetap' : 'Default: bos2026';
+      }
+      const eyeIcon = document.getElementById('usrBosPwdEyeIcon');
+      if (eyeIcon) eyeIcon.setAttribute('data-lucide', 'eye');
+      document.getElementById('usrBosNama').value = u ? (u.Nama_Lengkap || '') : '';
+      document.getElementById('usrBosRole').value = u ? (u.Role || 'BENDAHARA_BOS') : 'BENDAHARA_BOS';
+      document.getElementById('usrBosUnit').value = u ? (u.Unit_Akses || 'Semua Unit') : 'Semua Unit';
+      document.getElementById('usrBosStatus').value = u ? (u.Status_Aktif || 'Aktif') : 'Aktif';
+      const titleEl = document.getElementById('bosUserModalTitle');
+      if (titleEl) titleEl.innerText = u ? 'Edit User & Ganti Password' : 'Tambah User ARKAS BOSP';
+      const pwdBadge = document.getElementById('usrBosPwdBadge');
+      if (pwdBadge) pwdBadge.innerText = u ? '(ganti baru)' : '(opsional)';
+      const pwdHint = document.getElementById('usrBosPwdHint');
+      if (pwdHint) pwdHint.innerText = u ? 'Kosongkan jika password tidak diubah.' : 'Kosongkan untuk password default (bos2026).';
+      openModal('bosUserModal');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
     async function submitBosUserForm(e) {
       e.preventDefault();
-      await callBosApi('saveBosUser', [{
-        ID_User: document.getElementById('usrBosId').value,
-        Username: document.getElementById('usrBosUsername').value.trim(),
-        Password: document.getElementById('usrBosPwd').value,
-        Nama_Lengkap: document.getElementById('usrBosNama').value.trim(),
-        Role: document.getElementById('usrBosRole').value,
-        Unit_Akses: document.getElementById('usrBosUnit').value
-      }]);
-      closeModal('bosUserModal');
-      await reloadBosData(false, false);
+      const btn = document.getElementById('btnSubmitBosUser');
+      const oldTxt = btn ? btn.innerText : 'Simpan User';
+      if (btn) { btn.disabled = true; btn.innerText = 'Menyimpan...'; }
+      try {
+        const res = await callBosApi('saveBosUser', [{
+          ID_User: document.getElementById('usrBosId').value,
+          Username: document.getElementById('usrBosUsername').value.trim(),
+          Password: document.getElementById('usrBosPwd').value,
+          Nama_Lengkap: document.getElementById('usrBosNama').value.trim(),
+          Role: document.getElementById('usrBosRole').value,
+          Unit_Akses: document.getElementById('usrBosUnit').value,
+          Status_Aktif: document.getElementById('usrBosStatus').value
+        }]);
+        if (res && res.record) {
+          const rec = res.record;
+          const idx = (bosState.users || []).findIndex(x => String(x.ID_User) === String(rec.ID_User));
+          if (idx >= 0) bosState.users[idx] = rec;
+          else bosState.users = [...(bosState.users || []), rec];
+          if (bosState.user && String(bosState.user.ID_User) === String(rec.ID_User)) {
+            bosState.user = {
+              ID_User: rec.ID_User,
+              Username: rec.Username,
+              Nama_Lengkap: rec.Nama_Lengkap,
+              Role: rec.Role,
+              Unit_Akses: rec.Unit_Akses
+            };
+            try { sessionStorage.setItem(STORAGE_BOS_USER, JSON.stringify(bosState.user)); } catch (er) {}
+            document.getElementById('sidebarUserName').innerText = rec.Nama_Lengkap || rec.Username;
+            document.getElementById('sidebarUserRole').innerText = `${rec.Role || '-'} • ${rec.Unit_Akses || 'Semua Unit'}`;
+            document.getElementById('sidebarUserInitial').innerText = String(rec.Nama_Lengkap || 'BOS').slice(0, 2).toUpperCase();
+          }
+        }
+        closeModal('bosUserModal');
+        renderBosSettingsView();
+        await reloadBosData(false, true);
+      } catch (err) {
+        alert(err.message || err);
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = oldTxt; }
+      }
     }
     async function deleteBosUserUI(id) {
       if (!confirm('Hapus user ini?')) return;
