@@ -1,0 +1,2258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem ARKAS BOSP • Yayasan Islam Al Qalam</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(15, 118, 110, 0.25); border-radius: 9999px; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen overflow-hidden">
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="min-h-screen bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border border-emerald-800/30">
+      <div class="bg-gradient-to-r from-emerald-950 to-teal-900 px-6 py-6 text-center text-white space-y-2">
+        <div class="w-16 h-16 mx-auto flex items-center justify-center">
+          <img src="logo.png" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://yayasan-alqalam.github.io/portal/logo.png';}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}" alt="Logo Al Qalam" class="w-16 h-16 object-contain drop-shadow-md">
+          <div class="hidden w-14 h-14 rounded-2xl bg-emerald-800/80 border border-emerald-600 flex items-center justify-center">
+            <i data-lucide="file-spreadsheet" class="w-7 h-7 text-amber-300"></i>
+          </div>
+        </div>
+        <h1 class="text-xl font-extrabold tracking-tight">SISTEM ARKAS BOSP</h1>
+        <p class="text-xs text-emerald-200">Yayasan Islam Al Qalam Amanah Ummat &bull; Pagu, RKAS 8 SNP &amp; BKU Dana BOS</p>
+      </div>
+
+      <form id="loginFormEl" action="javascript:void(0)" onsubmit="handleBosLogin(event)" autocomplete="off" class="p-6 space-y-4 text-xs">
+        <div id="loginErrorBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold"></div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Username</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="loginUsername" type="text" required autocomplete="off" placeholder="Masukkan username (misal: admin.bos)" class="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Password</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="loginPassword" type="password" required autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();submitLoginFormEl();}" placeholder="Masukkan password" class="w-full pl-9 pr-10 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <button type="button" onclick="toggleLoginPasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition" title="Tampilkan / Sembunyikan Password">
+              <i id="loginEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="cloudflareApiConfigWrap" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
+          <label class="block font-bold text-amber-900">URL Web App GAS ARKAS BOSP (/exec)</label>
+          <input id="loginGasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-amber-300 rounded-lg px-2.5 py-1.5 font-mono text-[11px] bg-white">
+          <p class="text-[10px] text-amber-800">Isi satu kali saat akses via GitHub Pages / Cloudflare.</p>
+        </div>
+
+        <button id="btnLoginSubmit" type="submit" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Masuk Sistem ARKAS BOSP</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="appShell" class="hidden h-screen w-full flex flex-col md:flex-row overflow-hidden">
+
+    <!-- SIDEBAR -->
+    <aside id="appSidebar" class="w-full md:w-64 bg-emerald-950 text-white flex flex-col shrink-0 transition-all duration-200 z-20 no-print">
+      <div class="p-4 border-b border-emerald-800/80 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="logo.png" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://yayasan-alqalam.github.io/portal/logo.png';}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}" alt="Logo Al Qalam" class="w-9 h-9 object-contain shrink-0">
+          <div class="hidden w-9 h-9 rounded-xl bg-emerald-800 flex items-center justify-center shrink-0">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-amber-300"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="font-extrabold text-sm tracking-tight truncate">ARKAS BOSP</div>
+            <div class="text-[10px] text-emerald-300 truncate">SDIT &amp; SMPIT Al Qalam</div>
+          </div>
+        </div>
+        <button type="button" onclick="toggleMobileNav()" class="md:hidden p-1.5 rounded-lg bg-teal-900 text-teal-100">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="sidebarNavWrap" class="hidden md:flex flex-col flex-1 min-h-0 justify-between overflow-hidden">
+        <nav class="p-3 space-y-1 text-xs font-semibold flex-1 overflow-y-auto custom-scrollbar">
+          <button type="button" data-nav="dashboard" onclick="switchBosView('dashboard')" class="nav-btn w-full flex items-center justify-start text-left gap-2.5 px-3 py-2.5 rounded-xl transition">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i><span>Dashboard BOSP</span>
+          </button>
+          <button type="button" data-nav="pagu" onclick="switchBosView('pagu')" class="nav-btn w-full flex items-center justify-start text-left gap-2.5 px-3 py-2.5 rounded-xl transition">
+            <i data-lucide="users" class="w-4 h-4 shrink-0"></i><span>Pagu, Siswa SIS &amp; SILPA</span>
+          </button>
+          <button type="button" data-nav="rkas" onclick="switchBosView('rkas')" class="nav-btn w-full flex items-center justify-start text-left gap-2.5 px-3 py-2.5 rounded-xl transition">
+            <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i><span class="flex-1 text-left">RKAS BOS (8 SNP)</span>
+            <span id="navBadgeRkasDraft" class="hidden px-1.5 py-0.5 rounded-full bg-amber-400 text-teal-950 font-black text-[10px]">0</span>
+          </button>
+          <button type="button" data-nav="bku" onclick="switchBosView('bku')" class="nav-btn w-full flex items-center justify-start text-left gap-2.5 px-3 py-2.5 rounded-xl transition">
+            <i data-lucide="book-open" class="w-4 h-4 shrink-0"></i><span class="flex-1 text-left">BKU, Pajak &amp; Pencairan</span>
+            <span id="navBadgeBkuPending" class="hidden px-1.5 py-0.5 rounded-full bg-amber-400 text-teal-950 font-black text-[10px]">0</span>
+          </button>
+          <div class="space-y-0.5">
+            <button type="button" data-nav="honor_aset" onclick="toggleBosMenuGroup('honor_aset', () => switchBosSubMenu('honor_aset', honorAsetTab || 'honor'))" class="nav-btn w-full flex items-center justify-start text-left gap-2.5 px-3 py-2.5 rounded-xl transition">
+              <i data-lucide="package-check" class="w-4 h-4 shrink-0"></i><span class="flex-1 text-left truncate">Honor HRIS &amp; Aset BOS</span>
+              <i id="bosChev-honor_aset" data-lucide="chevron-down" class="w-3.5 h-3.5 shrink-0 transition-transform duration-200 -rotate-90 opacity-75"></i>
+            </button>
+            <div id="bosSub-honor_aset" class="hidden pl-4 ml-3 border-l border-teal-700/60 space-y-0.5 py-0.5 text-[11px] font-medium">
+              <button type="button" data-sub="honor_aset:honor" onclick="switchBosSubMenu('honor_aset', 'honor')" class="subnav-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition"><span class="w-1.5 h-1.5 rounded-full bg-current opacity-70 shrink-0"></span><span>Honorarium Pegawai</span></button>
+              <button type="button" data-sub="honor_aset:aset" onclick="switchBosSubMenu('honor_aset', 'aset')" class="subnav-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition"><span class="w-1.5 h-1.5 rounded-full bg-current opacity-70 shrink-0"></span><span>Register Barang &amp; Aset</span></button>
+            </div>
+          </div>
+          <div class="space-y-0.5">
+            <button type="button" data-nav="laporan" onclick="toggleBosMenuGroup('laporan', () => switchBosSubMenu('laporan', bosLaporanTab || 'snp'))" class="nav-btn w-full flex items-center justify-start text-left gap-2.5 px-3 py-2.5 rounded-xl transition">
+              <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i><span class="flex-1 text-left truncate">Laporan BKU &amp; 8 SNP</span>
+              <i id="bosChev-laporan" data-lucide="chevron-down" class="w-3.5 h-3.5 shrink-0 transition-transform duration-200 -rotate-90 opacity-75"></i>
+            </button>
+            <div id="bosSub-laporan" class="hidden pl-4 ml-3 border-l border-teal-700/60 space-y-0.5 py-0.5 text-[11px] font-medium">
+              <button type="button" data-sub="laporan:snp" onclick="switchBosSubMenu('laporan', 'snp')" class="subnav-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition"><span class="w-1.5 h-1.5 rounded-full bg-current opacity-70 shrink-0"></span><span>Rekap 8 Standar SNP</span></button>
+              <button type="button" data-sub="laporan:bkubulan" onclick="switchBosSubMenu('laporan', 'bkubulan')" class="subnav-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition"><span class="w-1.5 h-1.5 rounded-full bg-current opacity-70 shrink-0"></span><span>BKU &amp; Saldo Bulanan</span></button>
+              <button type="button" data-sub="laporan:pajak" onclick="switchBosSubMenu('laporan', 'pajak')" class="subnav-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition"><span class="w-1.5 h-1.5 rounded-full bg-current opacity-70 shrink-0"></span><span>Buku Pembantu Pajak</span></button>
+              <button type="button" data-sub="laporan:tutup" onclick="switchBosSubMenu('laporan', 'tutup')" class="subnav-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition"><span class="w-1.5 h-1.5 rounded-full bg-current opacity-70 shrink-0"></span><span>Riwayat Tutup Buku</span></button>
+            </div>
+          </div>
+          <button type="button" data-nav="settings" onclick="switchBosView('settings')" class="nav-btn w-full flex items-center justify-start text-left gap-2.5 px-3 py-2.5 rounded-xl transition">
+            <i data-lucide="settings" class="w-4 h-4 shrink-0"></i><span>Pengaturan &amp; Koneksi</span>
+          </button>
+        </nav>
+
+        <div class="p-3 border-t border-teal-800/70 bg-teal-950/90 space-y-2 text-[11px] shrink-0">
+          <div class="space-y-1.5 p-2 rounded-xl bg-teal-900/60 border border-teal-800/70 text-[10px]">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-amber-300">KONEKSI MODUL</span>
+              <button type="button" onclick="reloadBosData(true, true)" title="Sinkronisasi Semua Modul" class="p-1 rounded bg-teal-800 hover:bg-teal-700 text-white"><i data-lucide="refresh-cw" class="w-3 h-3"></i></button>
+            </div>
+            <div class="flex items-center gap-1.5"><span id="dotSisConn" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span><span id="lblSisConn" class="truncate">SIS: Memeriksa...</span></div>
+            <div class="flex items-center gap-1.5"><span id="dotHrisConn" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span><span id="lblHrisConn" class="truncate">HRIS: Memeriksa...</span></div>
+            <div class="flex items-center gap-1.5"><span id="dotKeuConn" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span><span id="lblKeuConn" class="truncate">Keuangan: Memeriksa...</span></div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <div id="sidebarUserInitial" class="w-8 h-8 rounded-full bg-teal-700 text-white flex items-center justify-center font-bold text-xs border-2 border-amber-400 shrink-0">BOS</div>
+              <div class="min-w-0">
+                <p id="sidebarUserName" class="text-xs font-bold text-white truncate">Admin BOS</p>
+                <p id="sidebarUserRole" class="text-[10px] text-amber-300 font-semibold truncate">-</p>
+              </div>
+            </div>
+            <button type="button" onclick="logoutBosApp()" title="Keluar" class="p-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500 text-rose-200 hover:text-white transition shrink-0">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden">
+      <header class="bg-white border-b border-slate-200 px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0 shadow-sm no-print">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="btnToggleSidebar" type="button" onclick="toggleSidebar()" class="p-2 rounded-xl border border-slate-200 hover:bg-teal-50 text-slate-600 hover:text-teal-800 transition shrink-0">
+            <i id="iconToggleSidebar" data-lucide="panel-left-close" class="w-4 h-4"></i>
+          </button>
+          <div class="min-w-0">
+            <h2 id="pageHeaderTitle" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Dashboard ARKAS BOSP</h2>
+            <p id="pageHeaderSubtitle" class="text-[11px] text-slate-500 truncate">Tahun Anggaran Kalender (Jan&ndash;Des) &bull; Wewenang Kepala Sekolah &bull; Konsolidasi Keuangan &amp; HRIS</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="flex items-center gap-1.5 bg-teal-50 border border-teal-200 rounded-xl px-2.5 py-1.5">
+            <span class="text-[10px] font-bold text-teal-800">TA BOS:</span>
+            <select id="globalBosYearFilter" onchange="onGlobalBosFilterChange()" class="bg-transparent font-extrabold text-teal-950 focus:outline-none text-xs"></select>
+          </div>
+          <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5">
+            <span class="text-[10px] font-bold text-slate-500">UNIT:</span>
+            <select id="globalBosUnitFilter" onchange="onGlobalBosFilterChange()" class="bg-transparent font-bold text-slate-700 focus:outline-none text-xs">
+              <option value="ALL">Semua Unit (SDIT &amp; SMPIT)</option>
+              <option value="SDIT Al Qalam">SDIT Al Qalam</option>
+              <option value="SMPIT Al Qalam">SMPIT Al Qalam</option>
+            </select>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 overflow-y-auto custom-scrollbar p-3 sm:p-4 space-y-4 w-full">
+
+        <!-- VIEW 1: DASHBOARD BOSP -->
+        <section id="view-dashboard" class="space-y-4">
+          <div id="dashBosAlerts" class="space-y-2"></div>
+          <div id="dashBosKpiGrid" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3"></div>
+          <div id="dashBosUnitCards" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-extrabold text-sm text-slate-900">Serapan Anggaran per 8 Standar Nasional Pendidikan</h3>
+                <button type="button" onclick="switchBosView('laporan')" class="text-[11px] font-bold text-teal-700 hover:underline">Lihat Laporan &rarr;</button>
+              </div>
+              <div id="dashSnpBreakdown" class="space-y-2"></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-extrabold text-sm text-slate-900">Transaksi BKU &amp; Pajak Terbaru</h3>
+                <button type="button" onclick="switchBosView('bku')" class="text-[11px] font-bold text-teal-700 hover:underline">Buka BKU &rarr;</button>
+              </div>
+              <div id="dashRecentBkuList" class="divide-y divide-slate-100"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: PAGU, SISWA SIS & SILPA -->
+        <section id="view-pagu" class="hidden space-y-4 text-xs">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-extrabold text-sm text-slate-900">Penetapan Pagu Dana BOSP, Tarik Siswa SIS Utama &amp; SILPA Tahun Lalu</h3>
+              <p class="text-[11px] text-slate-500">Menghitung estimasi Pagu Murni berdasarkan jumlah siswa aktif SDIT &amp; SMPIT dari SIS Utama ditambah SILPA tahun anggaran sebelumnya.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="syncSisToPaguForms()" class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold flex items-center gap-1.5">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Tarik Jumlah Siswa SIS Utama</span>
+              </button>
+              <button type="button" onclick="openPaguBosModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">+ Atur / Edit Pagu Unit</button>
+            </div>
+          </div>
+          <div id="paguUnitCardsWrap" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- VIEW 3: RKAS BOS (8 SNP & PENGESAHAN KEPALA SEKOLAH) -->
+        <section id="view-rkas" class="hidden space-y-4 text-xs">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <input id="rkasSearchInput" type="text" oninput="renderRkasBosView()" placeholder="Cari kode kegiatan, SNP, uraian belanja..." class="w-56 border border-slate-300 rounded-xl px-3 py-1.5">
+                <select id="rkasSnpFilter" onchange="renderRkasBosView()" class="border border-slate-300 rounded-xl px-2.5 py-1.5 bg-white font-semibold"></select>
+                <select id="rkasStatusFilter" onchange="renderRkasBosView()" class="border border-slate-300 rounded-xl px-2.5 py-1.5 bg-white font-semibold">
+                  <option value="">Semua Status</option>
+                  <option value="Disahkan Kepsek">Disahkan Kepsek</option>
+                  <option value="Menunggu Kepsek">Menunggu Kepsek</option>
+                  <option value="Draft">Draft</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="btnApproveAllRkasKepsek" type="button" onclick="approveFilteredRkasKepsek()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">Sahkan Kepsek (Semua Menunggu)</button>
+                <button type="button" onclick="openBulkRkasBosModal()" class="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold flex items-center gap-1"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>Upload RKAS (.xlsx)</span></button>
+                <button type="button" onclick="exportRkasBosExcel()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold">Export Excel</button>
+                <button type="button" onclick="openRkasBosModal()" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold">+ Tambah Rencana BOS</button>
+              </div>
+            </div>
+
+            <div id="rkasBosPaguBanner" class="grid grid-cols-1 md:grid-cols-4 gap-2.5"></div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-teal-900 text-white text-[10px] uppercase">
+                  <tr>
+                    <th class="py-2 px-3">Unit &amp; Kode</th>
+                    <th class="py-2 px-3">8 Standar SNP &amp; Komponen</th>
+                    <th class="py-2 px-3">Uraian Belanja &amp; Akun Keu</th>
+                    <th class="py-2 px-3 text-center">Target &amp; Vol</th>
+                    <th class="py-2 px-3 text-right">Pagu RKAS</th>
+                    <th class="py-2 px-3 text-right">Realisasi BKU</th>
+                    <th class="py-2 px-3 text-right">Sisa</th>
+                    <th class="py-2 px-3 text-center">Pengesahan Kepsek</th>
+                    <th class="py-2 px-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="rkasBosTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: BKU, PAJAK & PENCAIRAN -->
+        <section id="view-bku" class="hidden space-y-4 text-xs">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+              <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl font-bold text-[11px]">
+                <button type="button" id="bkuTabALL" onclick="setBkuTab('ALL')" class="px-2.5 py-1.5 rounded-lg transition">Semua BKU</button>
+                <button type="button" id="bkuTabMASUK" onclick="setBkuTab('MASUK')" class="px-2.5 py-1.5 rounded-lg transition">Penerimaan &amp; SILPA</button>
+                <button type="button" id="bkuTabKELUAR" onclick="setBkuTab('KELUAR')" class="px-2.5 py-1.5 rounded-lg transition">Belanja BOSP (5501/5502)</button>
+                <button type="button" id="bkuTabHONOR" onclick="setBkuTab('HONOR')" class="px-2.5 py-1.5 rounded-lg transition">Honorarium HRIS</button>
+                <button type="button" id="bkuTabPAJAK" onclick="setBkuTab('PAJAK')" class="px-2.5 py-1.5 rounded-lg transition">Pungut / Setor Pajak</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="btnApprovePendingBku" type="button" onclick="approvePendingBkuBatchKepsek()" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold">Setujui Kepsek</button>
+                <button type="button" onclick="openTutupBukuModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold">Tutup Buku Bulanan</button>
+                <button type="button" onclick="openBulkBkuModal()" class="px-2.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold flex items-center gap-1"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>Upload BKU (.xlsx)</span></button>
+                <button type="button" onclick="openBkuModal('PENERIMAAN')" class="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold">+ Terima BOS / SILPA</button>
+                <button type="button" onclick="openBkuModal('PENGELUARAN')" class="px-2.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold">+ Belanja BKU</button>
+                <button type="button" onclick="openBkuModal('SETOR_PAJAK')" class="px-2.5 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold">+ Pungut/Setor Pajak</button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <input id="bkuSearchInput" type="text" oninput="renderBkuView()" placeholder="Cari no bukti, uraian, SIPLah, pihak..." class="w-60 border border-slate-300 rounded-xl px-3 py-1.5">
+              <select id="bkuMonthFilter" onchange="renderBkuView()" class="border border-slate-300 rounded-xl px-2.5 py-1.5 bg-white font-semibold">
+                <option value="">Semua Bulan (Jan&ndash;Des)</option>
+              </select>
+              <select id="bkuKepsekFilter" onchange="renderBkuView()" class="border border-slate-300 rounded-xl px-2.5 py-1.5 bg-white font-semibold">
+                <option value="">Semua Status Kepsek</option>
+                <option value="Disetujui Kepsek">Disetujui Kepsek</option>
+                <option value="Menunggu Kepsek">Menunggu Kepsek</option>
+              </select>
+            </div>
+
+            <div id="bkuSummaryStrip" class="grid grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-[10px] uppercase text-slate-500 border-b">
+                  <tr>
+                    <th class="py-2 px-3">Tanggal &amp; Bukti</th>
+                    <th class="py-2 px-3">Unit &amp; Jenis BKU</th>
+                    <th class="py-2 px-3">Pos RKAS / SNP &amp; Akun Keu</th>
+                    <th class="py-2 px-3">Uraian, Pihak &amp; SIPLah</th>
+                    <th class="py-2 px-3 text-right">Nominal</th>
+                    <th class="py-2 px-3 text-right">Pajak (PPn/PPh)</th>
+                    <th class="py-2 px-3 text-center">Kepsek &amp; Sync Keu</th>
+                    <th class="py-2 px-3 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="bkuTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: HONOR HRIS & INVENTARIS ASET BOS -->
+        <section id="view-honor_aset" class="hidden space-y-4 text-xs">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div class="hidden flex gap-1.5 bg-slate-100 p-1 rounded-xl font-bold text-[11px]">
+                <button type="button" id="haTabHonor" onclick="setHonorAsetTab('honor')" class="px-3 py-1.5 rounded-lg transition">Honorarium Pegawai (HRIS Utama)</button>
+                <button type="button" id="haTabAset" onclick="setHonorAsetTab('aset')" class="px-3 py-1.5 rounded-lg transition">Register Barang &amp; Buku Modal (5502)</button>
+              </div>
+              <span id="bosHaSubTitleBadge" class="text-[11px] font-extrabold text-teal-900">Honorarium Pegawai (HRIS Utama)</span>
+              <button type="button" onclick="openAsetBosModal()" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold">+ Tambah Inventaris BOS</button>
+            </div>
+            <div id="honorAsetContentPane"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: LAPORAN BKU, 8 SNP & TUTUP BUKU -->
+        <section id="view-laporan" class="hidden space-y-4 text-xs">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div class="hidden flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl font-bold text-[11px]">
+                <button type="button" id="lapTabSnp" onclick="setBosLaporanTab('snp')" class="px-3 py-1.5 rounded-lg transition">Rekap 8 Standar SNP</button>
+                <button type="button" id="lapTabBkuBulan" onclick="setBosLaporanTab('bkubulan')" class="px-3 py-1.5 rounded-lg transition">BKU &amp; Saldo Bulanan</button>
+                <button type="button" id="lapTabPajak" onclick="setBosLaporanTab('pajak')" class="px-3 py-1.5 rounded-lg transition">Buku Pembantu Pajak</button>
+                <button type="button" id="lapTabTutup" onclick="setBosLaporanTab('tutup')" class="px-3 py-1.5 rounded-lg transition">Riwayat Tutup Buku</button>
+              </div>
+              <span id="bosLapSubTitleBadge" class="text-[11px] font-extrabold text-teal-900">Rekap 8 Standar Nasional Pendidikan (SNP)</span>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="printBosReportDocument()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Cetak</span></button>
+                <button type="button" onclick="exportAllBosExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold flex items-center gap-1"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>Export BOSP Lengkap (.xlsx)</span></button>
+              </div>
+            </div>
+            <div id="bosLaporanContentPane"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 7: PENGATURAN & USER -->
+        <section id="view-settings" class="hidden space-y-4 text-xs">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <form onsubmit="submitBosSettingsForm(event)" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+              <h3 class="font-extrabold text-sm text-slate-900">Koneksi Lintas Modul &amp; Parameter BOSP</h3>
+              <div>
+                <label class="block font-bold mb-1">ID Spreadsheet SIS Utama (Hitung Siswa Aktif SDIT/SMPIT)</label>
+                <input id="setSisIdInput" type="text" placeholder="Otomatis mencari DATABASE_SISWA_SIT_AL_QALAM jika kosong" class="w-full border rounded-xl px-3 py-2 font-mono text-[11px]">
+              </div>
+              <div>
+                <label class="block font-bold mb-1">ID Spreadsheet HRIS Utama (Master GTK &amp; Honorarium)</label>
+                <input id="setHrisIdInput" type="text" class="w-full border rounded-xl px-3 py-2 font-mono text-[11px]">
+              </div>
+              <div>
+                <label class="block font-bold mb-1">ID Spreadsheet Keuangan Yayasan (Konsolidasi ACC-BOS-SD &amp; SMP)</label>
+                <input id="setKeuIdInput" type="text" placeholder="Otomatis mencari DATABASE_KEUANGAN_YAYASAN_AL_QALAM jika kosong" class="w-full border rounded-xl px-3 py-2 font-mono text-[11px]">
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block font-bold mb-1">Tahun Anggaran Aktif</label>
+                  <input id="setTaBosInput" type="text" class="w-full border rounded-xl px-3 py-2 font-bold">
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">Batas Honor BOSP (%)</label>
+                  <input id="setBatasHonorInput" type="number" min="1" max="100" class="w-full border rounded-xl px-3 py-2 font-bold">
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block font-bold mb-1">Default Tarif/Siswa SDIT (Rp)</label>
+                  <input id="setTarifSditInput" type="number" class="w-full border rounded-xl px-3 py-2 font-bold text-right">
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">Default Tarif/Siswa SMPIT (Rp)</label>
+                  <input id="setTarifSmpitInput" type="number" class="w-full border rounded-xl px-3 py-2 font-bold text-right">
+                </div>
+              </div>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold">Simpan Pengaturan</button>
+            </form>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-extrabold text-sm text-slate-900">Manajemen User ARKAS BOSP</h3>
+                <button type="button" onclick="openBosUserModal()" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white font-bold">+ Tambah User</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                  <thead class="bg-slate-50 text-[10px] uppercase text-slate-500 border-b">
+                    <tr><th class="py-2 px-2">Username</th><th class="py-2 px-2">Nama</th><th class="py-2 px-2">Role &amp; Unit</th><th class="py-2 px-2 text-center">Aksi</th></tr>
+                  </thead>
+                  <tbody id="bosUsersTableBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+              <div id="bosSpreadsheetInfoBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600"></div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL PAGU BOS -->
+  <div id="paguBosModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
+    <form onsubmit="submitPaguBosForm(event)" class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden text-xs">
+      <div class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-extrabold text-sm">Atur Pagu BOSP &amp; SILPA per Unit</h3>
+        <button type="button" onclick="closeModal('paguBosModal')" class="text-teal-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3">
+        <input type="hidden" id="pgId">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">Tahun Anggaran</label>
+            <input id="pgTahun" type="text" required class="w-full border rounded-xl px-3 py-2 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Unit Sekolah</label>
+            <select id="pgUnit" onchange="onPaguUnitModalChange()" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold">
+              <option value="SDIT Al Qalam">SDIT Al Qalam</option>
+              <option value="SMPIT Al Qalam">SMPIT Al Qalam</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">Jumlah Siswa Cut-Off</label>
+            <div class="flex gap-1">
+              <input id="pgJmlSiswa" type="number" min="0" oninput="recalcPaguModalTotal()" class="w-full border rounded-xl px-3 py-2 font-extrabold text-right">
+              <button type="button" onclick="fillPaguSiswaFromSis()" title="Isi dari SIS Utama" class="px-2.5 rounded-xl bg-teal-100 text-teal-900 font-bold text-[10px]">SIS</button>
+            </div>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Satuan Biaya / Siswa / Thn (Rp)</label>
+            <input id="pgTarif" type="number" min="0" oninput="recalcPaguModalTotal()" class="w-full border rounded-xl px-3 py-2 font-extrabold text-right">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">Pagu Tahap 1 (50%)</label>
+            <input id="pgTahap1" type="number" min="0" oninput="recalcPaguFromTahap()" class="w-full border rounded-xl px-3 py-2 font-bold text-right">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Pagu Tahap 2 (50%)</label>
+            <input id="pgTahap2" type="number" min="0" oninput="recalcPaguFromTahap()" class="w-full border rounded-xl px-3 py-2 font-bold text-right">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">SILPA Tahun Lalu (Rp)</label>
+            <input id="pgSilpa" type="number" min="0" value="0" oninput="recalcPaguFromTahap()" class="w-full border rounded-xl px-3 py-2 font-bold text-right text-amber-800">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Tanggal Cut-Off Dapodik / SIS</label>
+            <input id="pgCutoff" type="date" class="w-full border rounded-xl px-3 py-2">
+          </div>
+        </div>
+        <div id="pgModalTotalPreview" class="p-3 rounded-xl bg-teal-50 border border-teal-200 font-extrabold text-teal-950 flex justify-between">
+          <span>Total Anggaran BOS (Murni + SILPA):</span><span>Rp 0</span>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Catatan</label>
+          <input id="pgCatatan" type="text" placeholder="Keterangan SK / penetapan pagu..." class="w-full border rounded-xl px-3 py-2">
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
+        <button type="button" onclick="closeModal('paguBosModal')" class="px-4 py-2 rounded-xl border font-bold">Batal</button>
+        <button id="btnSavePaguBos" type="submit" class="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold">Simpan Pagu BOS</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL RKAS BOS -->
+  <div id="rkasBosModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
+    <form onsubmit="submitRkasBosForm(event)" class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden text-xs max-h-[94vh] flex flex-col">
+      <div class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
+        <h3 class="font-extrabold text-sm">Form Rencana Anggaran RKAS BOS (8 SNP)</h3>
+        <button type="button" onclick="closeModal('rkasBosModal')" class="text-teal-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3 overflow-y-auto flex-1">
+        <input type="hidden" id="rkBosId">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">Tahun Anggaran</label>
+            <input id="rkBosTahun" type="text" required class="w-full border rounded-xl px-3 py-2 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Unit Sekolah</label>
+            <select id="rkBosUnit" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold">
+              <option value="SDIT Al Qalam">SDIT Al Qalam</option>
+              <option value="SMPIT Al Qalam">SMPIT Al Qalam</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Kode Kegiatan / Rekening</label>
+            <input id="rkBosKode" type="text" placeholder="03.02.01 / 5.1.02" class="w-full border rounded-xl px-3 py-2 font-mono">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">8 Standar Nasional Pendidikan (SNP)</label>
+            <select id="rkBosSnp" class="w-full border rounded-xl px-2.5 py-2 bg-white font-semibold"></select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Komponen Penggunaan BOSP</label>
+            <select id="rkBosKomponen" class="w-full border rounded-xl px-2.5 py-2 bg-white font-semibold"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">Pos Akun Konsolidasi Keuangan</label>
+            <select id="rkBosAkunKeu" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold">
+              <option value="5501">5501 &bull; Belanja Operasional BOS</option>
+              <option value="5502">5502 &bull; Belanja Modal / Buku / Aset BOS</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Target Tahap Pencairan</label>
+            <select id="rkBosTahap" class="w-full border rounded-xl px-2.5 py-2 bg-white font-semibold">
+              <option value="Tahap 1">Tahap 1 (Jan&ndash;Jun)</option>
+              <option value="Tahap 2">Tahap 2 (Jul&ndash;Des)</option>
+              <option value="Tahap 1 & 2">Tahap 1 &amp; 2</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Bulan Target</label>
+            <select id="rkBosBulan" class="w-full border rounded-xl px-2.5 py-2 bg-white font-semibold"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Uraian Belanja / Kegiatan</label>
+          <input id="rkBosUraian" type="text" required placeholder="Contoh: Pembelian Buku Pengayaan Perpustakaan / Honor Pembina Ekskul" class="w-full border rounded-xl px-3 py-2 font-semibold">
+        </div>
+        <div class="grid grid-cols-4 gap-2">
+          <div>
+            <label class="block font-bold mb-1">Volume</label>
+            <input id="rkBosVol" type="number" min="1" value="1" oninput="recalcRkasBosModal()" class="w-full border rounded-xl px-2.5 py-2 font-bold text-right">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Satuan</label>
+            <input id="rkBosSatuan" type="text" value="Paket" class="w-full border rounded-xl px-2.5 py-2">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Harga Satuan (Rp)</label>
+            <input id="rkBosHarga" type="number" min="0" value="0" oninput="recalcRkasBosModal()" class="w-full border rounded-xl px-2.5 py-2 font-bold text-right">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Total Anggaran</label>
+            <input id="rkBosTotal" type="number" min="1" required class="w-full border rounded-xl px-2.5 py-2 font-extrabold text-right text-teal-900 bg-teal-50">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">Status Pengesahan Kepala Sekolah</label>
+            <select id="rkBosStatus" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold">
+              <option value="Disahkan Kepsek">Disahkan Kepsek</option>
+              <option value="Menunggu Kepsek">Menunggu Kepsek</option>
+              <option value="Draft">Draft</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Catatan</label>
+            <input id="rkBosCatatan" type="text" placeholder="-" class="w-full border rounded-xl px-3 py-2">
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2 shrink-0">
+        <button type="button" onclick="closeModal('rkasBosModal')" class="px-4 py-2 rounded-xl border font-bold">Batal</button>
+        <button id="btnSaveRkasBos" type="submit" class="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold">Simpan RKAS BOS</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL UPLOAD EXCEL RKAS BOS -->
+  <div id="bulkRkasBosModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-4xl max-h-[90vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden text-xs">
+      <div class="bg-indigo-950 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
+        <h3 class="font-extrabold text-sm">Upload Kertas Kerja RKAS BOS (.xlsx)</h3>
+        <button type="button" onclick="closeModal('bulkRkasBosModal')" class="text-indigo-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3 overflow-y-auto flex-1">
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-indigo-50 border border-indigo-200">
+          <div>Upload daftar kegiatan RKAS BOS dari Excel. Gunakan template resmi agar Standar SNP &amp; Akun Keuangan (`5501`/`5502`) langsung cocok.</div>
+          <button type="button" onclick="downloadBulkRkasBosTemplate()" class="px-3.5 py-2 rounded-xl bg-indigo-700 text-white font-bold">Download Template RKAS BOS (.xlsx)</button>
+        </div>
+        <input id="bulkRkasBosFileInput" type="file" accept=".xlsx,.xls" onchange="handleBulkRkasBosExcel(this)" class="w-full border rounded-xl px-3 py-2 bg-white">
+        <div id="bulkRkasBosPreviewWrap" class="max-h-64 overflow-y-auto border rounded-2xl"></div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex justify-between items-center shrink-0">
+        <span id="bulkRkasBosSummary" class="font-bold text-slate-700">Belum ada file dipilih.</span>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal('bulkRkasBosModal')" class="px-4 py-2 rounded-xl border font-bold">Tutup</button>
+          <button id="btnSaveBulkRkasBos" type="button" onclick="submitBulkRkasBos()" disabled class="px-5 py-2 rounded-xl bg-indigo-700 text-white font-extrabold disabled:opacity-40">Simpan Semua RKAS BOS</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL INPUT BKU & PAJAK BOS -->
+  <div id="bkuModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
+    <form onsubmit="submitBkuForm(event)" class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden text-xs max-h-[94vh] flex flex-col">
+      <div id="bkuModalHdr" class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
+        <h3 id="bkuModalTitle" class="font-extrabold text-sm">Input Transaksi BKU BOS</h3>
+        <button type="button" onclick="closeModal('bkuModal')" class="text-teal-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3 overflow-y-auto flex-1">
+        <input type="hidden" id="bkuId">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">Jenis Transaksi BKU</label>
+            <select id="bkuJenis" onchange="onBkuJenisOrUnitChange()" class="w-full border rounded-xl px-2.5 py-2 bg-white font-extrabold">
+              <option value="PENGELUARAN">BELANJA BOSP (-)</option>
+              <option value="PENERIMAAN">PENERIMAAN BOS / SILPA (+)</option>
+              <option value="PUNGUT_PAJAK">PUNGUT PAJAK (PPn/PPh)</option>
+              <option value="SETOR_PAJAK">SETOR PAJAK KE KAS NEGARA</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Kategori BKU</label>
+            <select id="bkuKategori" onchange="onBkuKategoriChange()" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold"></select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Tanggal Transaksi</label>
+            <input id="bkuTanggal" type="date" required class="w-full border rounded-xl px-2.5 py-2 font-bold">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">Unit Sekolah</label>
+            <select id="bkuUnit" onchange="onBkuJenisOrUnitChange()" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold">
+              <option value="SDIT Al Qalam">SDIT Al Qalam</option>
+              <option value="SMPIT Al Qalam">SMPIT Al Qalam</option>
+            </select>
+          </div>
+          <div id="bkuRkasSelectWrap">
+            <label class="block font-bold mb-1">Tautkan Item RKAS BOS (Opsional / Sisa)</label>
+            <select id="bkuRkasSelect" onchange="onBkuRkasPick()" class="w-full border rounded-xl px-2.5 py-2 bg-white font-semibold"></select>
+          </div>
+        </div>
+
+        <div id="bkuHrisEmpWrap" class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+          <div class="font-extrabold text-amber-950">Pilih Pegawai Penerima Honorarium (Sumber: HRIS Utama)</div>
+          <select id="bkuHrisEmpSelect" onchange="onBkuHrisPick()" class="w-full border border-amber-300 rounded-xl px-2.5 py-2 bg-white font-semibold"></select>
+          <div id="bkuHrisInfoHint" class="text-[10.5px] text-amber-900"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">Nominal (Rp)</label>
+            <input id="bkuNominal" type="number" min="1" required class="w-full border rounded-xl px-3 py-2 font-extrabold text-right text-teal-950">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Nama Toko / Penerima</label>
+            <input id="bkuPihak" type="text" placeholder="Nama vendor / guru / Kemdikbud..." class="w-full border rounded-xl px-3 py-2">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">No. Ref / SIPLah / NTPN</label>
+            <input id="bkuSiplah" type="text" placeholder="-" class="w-full border rounded-xl px-3 py-2 font-mono">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold mb-1">Uraian Transaksi BKU</label>
+          <input id="bkuUraian" type="text" required placeholder="Keterangan rinci belanja / penerimaan dana BOS..." class="w-full border rounded-xl px-3 py-2">
+        </div>
+
+        <div id="bkuPajakBelanjaWrap" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">Info Pajak PPn (Rp)</label>
+            <input id="bkuPpn" type="number" min="0" value="0" class="w-full border rounded-xl px-2.5 py-1.5 text-right font-bold">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Jenis PPh</label>
+            <select id="bkuPphJenis" class="w-full border rounded-xl px-2.5 py-1.5 bg-white font-semibold">
+              <option value="">Tanpa PPh</option>
+              <option value="PPh 21">PPh 21 (Honor/Jasa Orang)</option>
+              <option value="PPh 22">PPh 22 (Belanja Barang)</option>
+              <option value="PPh 23">PPh 23 (Jasa Badan)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Nominal PPh (Rp)</label>
+            <input id="bkuPphNom" type="number" min="0" value="0" class="w-full border rounded-xl px-2.5 py-1.5 text-right font-bold">
+          </div>
+        </div>
+
+        <div id="bkuAutoAsetWrap" class="hidden p-3 rounded-2xl bg-sky-50 border border-sky-200 space-y-2">
+          <label class="flex items-center gap-2 font-extrabold text-sky-950 cursor-pointer">
+            <input id="bkuAutoAsetChk" type="checkbox" checked class="w-4 h-4 accent-teal-700">
+            <span>Otomatis catat ke Register Barang / Buku Modal BOS (Pos 5502)</span>
+          </label>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="bkuAsetKat" type="text" value="Buku / Peralatan BOS" class="border rounded-lg px-2 py-1 text-[11px]" placeholder="Kategori aset">
+            <input id="bkuAsetQty" type="number" min="1" value="1" class="border rounded-lg px-2 py-1 text-[11px] text-right" placeholder="Qty">
+            <input id="bkuAsetSatuan" type="text" value="Unit" class="border rounded-lg px-2 py-1 text-[11px]" placeholder="Satuan">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <div>
+            <label class="block font-bold mb-1">Status Persetujuan Kepala Sekolah</label>
+            <select id="bkuStatusKepsek" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold">
+              <option value="Disetujui Kepsek">Disetujui Kepsek (Langsung Sah &amp; Sinkron Keuangan)</option>
+              <option value="Menunggu Kepsek">Menunggu Persetujuan Kepsek</option>
+            </select>
+          </div>
+          <div class="flex items-end pb-1">
+            <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+              <input id="bkuMasukKeuChk" type="checkbox" checked class="w-4 h-4 accent-teal-700">
+              <span>Konsolidasi ke Rekening Bank BOS Keuangan (hapus centang jika SILPA sudah masuk Saldo Awal Bank BOS)</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2 shrink-0">
+        <button type="button" onclick="closeModal('bkuModal')" class="px-4 py-2 rounded-xl border font-bold">Batal</button>
+        <button id="btnSaveBku" type="submit" class="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold">Simpan Transaksi BKU</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL UPLOAD BKU EXCEL -->
+  <div id="bulkBkuModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-4xl max-h-[90vh] flex flex-col rounded-3xl shadow-2xl overflow-hidden text-xs">
+      <div class="bg-indigo-950 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
+        <h3 class="font-extrabold text-sm">Upload Massal Transaksi BKU BOS (.xlsx)</h3>
+        <button type="button" onclick="closeModal('bulkBkuModal')" class="text-indigo-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3 overflow-y-auto flex-1">
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-indigo-50 border border-indigo-200">
+          <div>Cocok untuk migrasi BKU BOS dari aplikasi ARKAS / Excel berjalan agar saldo &amp; realisasi langsung tercatat.</div>
+          <button type="button" onclick="downloadBulkBkuTemplate()" class="px-3.5 py-2 rounded-xl bg-indigo-700 text-white font-bold">Download Template BKU (.xlsx)</button>
+        </div>
+        <input id="bulkBkuFileInput" type="file" accept=".xlsx,.xls" onchange="handleBulkBkuExcel(this)" class="w-full border rounded-xl px-3 py-2 bg-white">
+        <div id="bulkBkuPreviewWrap" class="max-h-64 overflow-y-auto border rounded-2xl"></div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex justify-between items-center shrink-0">
+        <span id="bulkBkuSummary" class="font-bold text-slate-700">Belum ada file dipilih.</span>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal('bulkBkuModal')" class="px-4 py-2 rounded-xl border font-bold">Tutup</button>
+          <button id="btnSaveBulkBku" type="button" onclick="submitBulkBku()" disabled class="px-5 py-2 rounded-xl bg-indigo-700 text-white font-extrabold disabled:opacity-40">Simpan Semua BKU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TUTUP BUKU BULANAN -->
+  <div id="tutupBukuModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
+    <form onsubmit="submitTutupBukuForm(event)" class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden text-xs">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-extrabold text-sm">Berita Acara Tutup Buku BKU Bulanan</h3>
+        <button type="button" onclick="closeModal('tutupBukuModal')" class="text-slate-300 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">Unit Sekolah</label>
+            <select id="tbUnit" onchange="recalcTutupBukuPreview()" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold">
+              <option value="SDIT Al Qalam">SDIT Al Qalam</option>
+              <option value="SMPIT Al Qalam">SMPIT Al Qalam</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Bulan Tutup Buku</label>
+            <select id="tbBulan" onchange="recalcTutupBukuPreview()" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold"></select>
+          </div>
+        </div>
+        <div id="tbAutoCalcBox" class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1"></div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold mb-1">Saldo Fisik Rekening Bank (Rp)</label>
+            <input id="tbBank" type="number" min="0" value="0" class="w-full border rounded-xl px-3 py-2 font-bold text-right">
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Saldo Tunai Brankas (Rp)</label>
+            <input id="tbTunai" type="number" min="0" value="0" class="w-full border rounded-xl px-3 py-2 font-bold text-right">
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
+        <button type="button" onclick="closeModal('tutupBukuModal')" class="px-4 py-2 rounded-xl border font-bold">Batal</button>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold">Sah &amp; Tutup Buku Bulan Ini</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL ASET MODAL BOS -->
+  <div id="asetBosModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
+    <form onsubmit="submitAsetBosForm(event)" class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden text-xs">
+      <div class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-extrabold text-sm">Form Inventaris Barang / Buku Modal BOS</h3>
+        <button type="button" onclick="closeModal('asetBosModal')" class="text-teal-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-2.5">
+        <input type="hidden" id="astId">
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-bold mb-1">Unit</label><select id="astUnit" class="w-full border rounded-xl px-2 py-2 bg-white font-bold"><option value="SDIT Al Qalam">SDIT Al Qalam</option><option value="SMPIT Al Qalam">SMPIT Al Qalam</option></select></div>
+          <div><label class="block font-bold mb-1">Tgl Perolehan</label><input id="astTgl" type="date" required class="w-full border rounded-xl px-2 py-2"></div>
+        </div>
+        <div><label class="block font-bold mb-1">Nama Barang / Judul Buku</label><input id="astNama" type="text" required class="w-full border rounded-xl px-3 py-2 font-semibold"></div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block font-bold mb-1">Kategori</label><input id="astKat" type="text" value="Buku Perpustakaan" class="w-full border rounded-xl px-2 py-2"></div>
+          <div><label class="block font-bold mb-1">Qty</label><input id="astQty" type="number" min="1" value="1" class="w-full border rounded-xl px-2 py-2 text-right font-bold"></div>
+          <div><label class="block font-bold mb-1">Harga Satuan</label><input id="astHarga" type="number" min="0" value="0" class="w-full border rounded-xl px-2 py-2 text-right font-bold"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-bold mb-1">No. Inventaris</label><input id="astNoInv" type="text" placeholder="-" class="w-full border rounded-xl px-2 py-2"></div>
+          <div><label class="block font-bold mb-1">Lokasi Ruang</label><input id="astLokasi" type="text" placeholder="Perpustakaan / Lab" class="w-full border rounded-xl px-2 py-2"></div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
+        <button type="button" onclick="closeModal('asetBosModal')" class="px-4 py-2 rounded-xl border font-bold">Batal</button>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-teal-700 text-white font-extrabold">Simpan Aset</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL USER BOS -->
+  <div id="bosUserModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
+    <form onsubmit="submitBosUserForm(event)" class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden text-xs">
+      <div class="bg-teal-950 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-extrabold text-sm">Form User ARKAS BOSP</h3>
+        <button type="button" onclick="closeModal('bosUserModal')" class="text-teal-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3">
+        <input type="hidden" id="usrBosId">
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-bold mb-1">Username</label><input id="usrBosUsername" type="text" required class="w-full border rounded-xl px-3 py-2"></div>
+          <div><label class="block font-bold mb-1">Password</label><input id="usrBosPwd" type="password" placeholder="(kosong = tetap)" class="w-full border rounded-xl px-3 py-2"></div>
+        </div>
+        <div><label class="block font-bold mb-1">Nama Lengkap</label><input id="usrBosNama" type="text" required class="w-full border rounded-xl px-3 py-2"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold mb-1">Role Wewenang</label>
+            <select id="usrBosRole" class="w-full border rounded-xl px-2 py-2 bg-white font-bold">
+              <option value="BENDAHARA_BOS">BENDAHARA_BOS (Input BKU/RKAS)</option>
+              <option value="KEPALA_SEKOLAH">KEPALA_SEKOLAH (Pengesahan BKU &amp; RKAS)</option>
+              <option value="ADMIN_BOS">ADMIN_BOS (Full Akses)</option>
+              <option value="VIEWER_YAYASAN">VIEWER_YAYASAN (Monitoring Yayasan)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Unit Akses</label>
+            <select id="usrBosUnit" class="w-full border rounded-xl px-2 py-2 bg-white font-bold">
+              <option value="Semua Unit">Semua Unit</option>
+              <option value="SDIT Al Qalam">SDIT Al Qalam</option>
+              <option value="SMPIT Al Qalam">SMPIT Al Qalam</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
+        <button type="button" onclick="closeModal('bosUserModal')" class="px-4 py-2 rounded-xl border font-bold">Batal</button>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-teal-700 text-white font-extrabold">Simpan User</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL CETAK DOKUMEN BOS -->
+  <div id="printBosModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-4xl max-h-[92vh] rounded-3xl shadow-2xl overflow-hidden text-xs flex flex-col">
+      <div class="bg-teal-950 text-white px-5 py-3 flex items-center justify-between no-print shrink-0">
+        <h3 id="printBosTitle" class="font-extrabold text-sm">Dokumen Pertanggungjawaban BOSP</h3>
+        <button type="button" onclick="closeModal('printBosModal')" class="text-teal-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="printBosArea" class="p-6 space-y-4 overflow-y-auto flex-1 bg-white"></div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2 no-print shrink-0">
+        <button type="button" onclick="closeModal('printBosModal')" class="px-4 py-2 rounded-xl border font-bold">Tutup</button>
+        <button type="button" onclick="window.print()" class="px-5 py-2 rounded-xl bg-teal-700 text-white font-extrabold">Cetak / Simpan PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_BOS_API_URL = 'https://script.google.com/macros/s/AKfycbxRi1vUMo4nWXdtO3NxceXFaWd9tlfZFVyQgooL-jNooXJuhGO5fmEeF6S15X_pjBRkpg/exec';
+    const STORAGE_BOS_API = 'ALQALAM_ARKAS_BOS_API_V1';
+    const STORAGE_BOS_USER = 'ALQALAM_ARKAS_BOS_USER_V1';
+
+    const BOS_STANDAR_SNP = [
+      '1. Standar Kompetensi Lulusan',
+      '2. Standar Isi',
+      '3. Standar Proses',
+      '4. Standar Pendidik dan Tenaga Kependidikan',
+      '5. Standar Sarana dan Prasarana Sekolah',
+      '6. Standar Pengelolaan',
+      '7. Standar Pembiayaan',
+      '8. Standar Penilaian Pendidikan'
+    ];
+
+    const BOS_KOMPONEN_BOSP = [
+      '1. Penerimaan Peserta Didik Baru (PPDB)',
+      '2. Pengembangan Perpustakaan & Pojok Baca',
+      '3. Pelaksanaan Kegiatan Pembelajaran & Bermain',
+      '4. Pelaksanaan Kegiatan Evaluasi/Asesmen Pembelajaran',
+      '5. Pelaksanaan Administrasi Kegiatan Satuan Pendidikan',
+      '6. Pengembangan Profesi Pendidik & Tenaga Kependidikan',
+      '7. Pembiayaan Langganan Daya dan Jasa',
+      '8. Pemeliharaan Sarana dan Prasarana Satuan Pendidikan',
+      '9. Penyediaan Alat Multimedia Pembelajaran',
+      '10. Penyelenggaraan Kegiatan Peningkatan Kompetensi Keahlian',
+      '11. Penyelenggaraan Kegiatan Ekstrakurikuler & Uji Kompetensi',
+      '12. Pembayaran Honor Guru / Tendik Non-ASN'
+    ];
+
+    const CALENDAR_MONTHS_BOS = [
+      { key: '01', label: 'Januari', tahap: 'Tahap 1' }, { key: '02', label: 'Februari', tahap: 'Tahap 1' },
+      { key: '03', label: 'Maret', tahap: 'Tahap 1' }, { key: '04', label: 'April', tahap: 'Tahap 1' },
+      { key: '05', label: 'Mei', tahap: 'Tahap 1' }, { key: '06', label: 'Juni', tahap: 'Tahap 1' },
+      { key: '07', label: 'Juli', tahap: 'Tahap 2' }, { key: '08', label: 'Agustus', tahap: 'Tahap 2' },
+      { key: '09', label: 'September', tahap: 'Tahap 2' }, { key: '10', label: 'Oktober', tahap: 'Tahap 2' },
+      { key: '11', label: 'November', tahap: 'Tahap 2' }, { key: '12', label: 'Desember', tahap: 'Tahap 2' }
+    ];
+
+    let bosState = {
+      user: null,
+      bosSpreadsheetUrl: '',
+      sisConnected: false,
+      sisUnitCounts: { 'SDIT Al Qalam': 0, 'SMPIT Al Qalam': 0 },
+      hrisConnected: false,
+      hrisEmployees: [],
+      keuConnected: false,
+      activeYear: '2026',
+      fiscalYearsList: ['2025', '2026', '2027'],
+      settings: {},
+      paguList: [],
+      rkasItems: [],
+      bkuTransactions: [],
+      asetList: [],
+      tutupBukuList: [],
+      users: [],
+      auditLogs: []
+    };
+
+    let currentBosView = 'dashboard';
+    let bkuTab = 'ALL';
+    let honorAsetTab = 'honor';
+    let bosLaporanTab = 'snp';
+    let bulkRkasValid = [];
+    let bulkBkuValid = [];
+
+    function escHtml(v) {
+      return String(v === undefined || v === null ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatRp(n) {
+      const val = Math.round(Number(n) || 0);
+      const abs = Math.abs(val).toLocaleString('id-ID');
+      return val < 0 ? '-Rp ' + abs : 'Rp ' + abs;
+    }
+
+    function parseNumInput(v) {
+      if (typeof v === 'number') return isNaN(v) ? 0 : v;
+      const clean = String(v || '').replace(/[^\d.-]/g, '');
+      const n = Number(clean);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+    function toggleMobileNav() { document.getElementById('sidebarNavWrap')?.classList.toggle('hidden'); }
+
+    function toggleSidebar() {
+      const sb = document.getElementById('appSidebar');
+      const icon = document.getElementById('iconToggleSidebar');
+      if (!sb) return;
+      const hidden = sb.classList.toggle('hidden');
+      sb.classList.toggle('md:flex', !hidden);
+      if (icon) icon.setAttribute('data-lucide', hidden ? 'panel-left-open' : 'panel-left-close');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function isRunningInsideGas() { return typeof google !== 'undefined' && google.script && google.script.run; }
+
+    function getBosApiUrl() {
+      try {
+        const s = localStorage.getItem(STORAGE_BOS_API);
+        if (s && /^https?:\/\//i.test(s.trim())) return s.trim();
+      } catch (e) {}
+      return DEFAULT_BOS_API_URL;
+    }
+
+    function toggleBosApiConfig() { document.getElementById('apiConfigFields')?.classList.toggle('hidden'); }
+    function saveBosApiUrlManual() {
+      const val = String(document.getElementById('bosApiUrlInput')?.value || '').trim();
+      try { localStorage.setItem(STORAGE_BOS_API, val); } catch (e) {}
+      alert('Endpoint GAS ARKAS BOSP disimpan.');
+    }
+
+    async function callBosApi(fn, args = []) {
+      if (isRunningInsideGas()) {
+        return new Promise((resolve, reject) => {
+          const runner = google.script.run
+            .withSuccessHandler(res => {
+              if (!res) reject(new Error('Respon kosong dari server GAS (' + fn + ').'));
+              else if (res.success === false) reject(new Error(res.error || 'Proses gagal.'));
+              else resolve(res);
+            })
+            .withFailureHandler(err => reject(err));
+          if (typeof runner[fn] === 'function') runner[fn].apply(runner, args);
+          else reject(new Error('Fungsi GAS tidak ditemukan: ' + fn));
+        });
+      }
+      const url = getBosApiUrl();
+      if (!url) throw new Error('Aplikasi belum terhubung ke GAS Web App. Set URL endpoint terlebih dahulu.');
+      const resp = await fetch(url, { method: 'POST', body: JSON.stringify({ fn, args }) });
+      const data = await resp.json();
+      if (!data || data.success === false) throw new Error((data && data.error) || 'Permintaan gagal.');
+      return data;
+    }
+
+    function canKepsekApprove() {
+      const role = String(bosState.user?.Role || '').toUpperCase();
+      return role === 'KEPALA_SEKOLAH' || role === 'ADMIN_BOS';
+    }
+
+    function isViewerOnly() {
+      return String(bosState.user?.Role || '').toUpperCase() === 'VIEWER_YAYASAN';
+    }
+
+    async function handleBosLogin(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('loginErrorBox');
+      if (errBox) errBox.classList.add('hidden');
+      const btn = document.getElementById('btnLoginSubmit');
+      const oldBtnHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span> <span>Memverifikasi &amp; Memuat...</span>`;
+      }
+      try {
+        if (!isRunningInsideGas()) {
+          const uInp = document.getElementById('loginGasUrlInput')?.value.trim();
+          if (uInp) localStorage.setItem(STORAGE_BOS_API, uInp);
+        }
+        const BOS_IDB_KEY = 'ALQALAM_BOS_SNAP_V1';
+        const snap = await idbGetCacheBos_(BOS_IDB_KEY);
+        const clientVer = (snap && snap.dataVersion && snap.data && (Date.now() - (snap.savedAt || 0) < 900000)) ? snap.dataVersion : '';
+        const res = await callBosApi('loginBosApp', [
+          document.getElementById('loginUsername').value.trim(),
+          document.getElementById('loginPassword').value,
+          true,
+          clientVer
+        ]);
+        let bootData = res.initialData || null;
+        if (bootData && bootData.unchanged) {
+          bootData = (snap && snap.data) ? snap.data : null;
+        } else if (bootData && bootData.success && bootData.dataVersion) {
+          idbPutCacheBos_(BOS_IDB_KEY, { dataVersion: bootData.dataVersion, savedAt: Date.now(), data: bootData });
+        }
+        await enterBosWorkspace(res.user, bootData);
+      } catch (err) {
+        if (errBox) {
+          errBox.innerText = err.message || 'Gagal login.';
+          errBox.classList.remove('hidden');
+        } else {
+          alert(err.message || err);
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          if (oldBtnHtml) btn.innerHTML = oldBtnHtml;
+        }
+      }
+    }
+
+    function clearLoginFormInputs() {
+      const elU = document.getElementById('loginUsername');
+      const elP = document.getElementById('loginPassword');
+      const errBox = document.getElementById('loginErrorBox');
+      const eye = document.getElementById('loginEyeIcon');
+      if (elU) elU.value = '';
+      if (elP) {
+        elP.value = '';
+        elP.type = 'password';
+      }
+      if (errBox) {
+        errBox.innerText = '';
+        errBox.classList.add('hidden');
+      }
+      if (eye) eye.setAttribute('data-lucide', 'eye');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function toggleLoginPasswordVisibility() {
+      const inp = document.getElementById('loginPassword');
+      const eye = document.getElementById('loginEyeIcon');
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      if (eye) eye.setAttribute('data-lucide', show ? 'eye-off' : 'eye');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function submitLoginFormEl() {
+      const formEl = document.getElementById('loginFormEl');
+      if (formEl && typeof formEl.requestSubmit === 'function') {
+        formEl.requestSubmit();
+      } else {
+        document.getElementById('btnLoginSubmit')?.click();
+      }
+    }
+
+    async function enterBosWorkspace(user, preloadedData) {
+      bosState.user = user;
+      try { sessionStorage.setItem(STORAGE_BOS_USER, JSON.stringify(user)); } catch (e) {}
+      clearLoginFormInputs();
+      document.getElementById('sidebarUserName').innerText = user.Nama_Lengkap || user.Username;
+      document.getElementById('sidebarUserRole').innerText = `${user.Role || '-'} • ${user.Unit_Akses || 'Semua Unit'}`;
+      document.getElementById('sidebarUserInitial').innerText = String(user.Nama_Lengkap || 'BOS').slice(0, 2).toUpperCase();
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      if (preloadedData && preloadedData.success) {
+        Object.assign(bosState, preloadedData);
+        populateBosSelectors();
+        updateBosConnBadges();
+      } else {
+        await reloadBosData(false, true);
+      }
+      if (user.Unit_Akses && user.Unit_Akses !== 'Semua Unit') {
+        const uf = document.getElementById('globalBosUnitFilter');
+        if (uf) uf.value = user.Unit_Akses;
+      }
+      switchBosView('dashboard');
+    }
+
+    function logoutBosApp() {
+      bosState.user = null;
+      try { sessionStorage.removeItem(STORAGE_BOS_USER); } catch (e) {}
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+      clearLoginFormInputs();
+      setTimeout(clearLoginFormInputs, 50);
+    }
+
+    function idbGetCacheBos_(k) {
+      return new Promise(resolve => {
+        try {
+          if (!window.indexedDB) return resolve(null);
+          const req = indexedDB.open('ALQALAM_MOD_CACHE_V1', 1);
+          req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('snap')) req.result.createObjectStore('snap'); };
+          req.onerror = () => resolve(null);
+          req.onsuccess = () => {
+            try {
+              const tx = req.result.transaction('snap', 'readonly');
+              const g = tx.objectStore('snap').get(k);
+              g.onsuccess = () => { try { req.result.close(); } catch (e) {} resolve(g.result || null); };
+              g.onerror = () => { try { req.result.close(); } catch (e) {} resolve(null); };
+            } catch (e) { resolve(null); }
+          };
+        } catch (e) { resolve(null); }
+      });
+    }
+    function idbPutCacheBos_(k, val) {
+      return new Promise(resolve => {
+        try {
+          if (!window.indexedDB) return resolve(false);
+          const req = indexedDB.open('ALQALAM_MOD_CACHE_V1', 1);
+          req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('snap')) req.result.createObjectStore('snap'); };
+          req.onerror = () => resolve(false);
+          req.onsuccess = () => {
+            try {
+              const tx = req.result.transaction('snap', 'readwrite');
+              tx.objectStore('snap').put(val, k);
+              tx.oncomplete = () => { try { req.result.close(); } catch (e) {} resolve(true); };
+              tx.onerror = () => { try { req.result.close(); } catch (e) {} resolve(false); };
+            } catch (e) { resolve(false); }
+          };
+        } catch (e) { resolve(false); }
+      });
+    }
+
+    async function reloadBosData(showToast, forceFullSync) {
+      try {
+        if (forceFullSync || !bosState.paguList.length) {
+          const snap = !showToast ? await idbGetCacheBos_('ALQALAM_BOS_SNAP_V1') : null;
+          const clientVer = (!showToast && snap && snap.dataVersion && snap.data && (Date.now() - (snap.savedAt || 0) < 900000)) ? snap.dataVersion : '';
+          let data = await callBosApi('getInitialBosData', [!!showToast, clientVer]);
+          if (data && data.unchanged && snap && snap.data) {
+            data = snap.data;
+          } else if (data && data.unchanged) {
+            data = await callBosApi('getInitialBosData', [true, '']);
+          } else if (data && data.dataVersion) {
+            idbPutCacheBos_('ALQALAM_BOS_SNAP_V1', { dataVersion: data.dataVersion, savedAt: Date.now(), data });
+          }
+          Object.assign(bosState, data);
+        } else {
+          const op = await callBosApi('getArkasBosOperationalData', []);
+          Object.assign(bosState, op);
+        }
+        populateBosSelectors();
+        updateBosConnBadges();
+        renderCurrentBosView();
+        if (showToast) alert('Sinkronisasi data ARKAS BOSP, SIS, HRIS & Keuangan selesai.');
+      } catch (err) {
+        alert('Gagal memuat data ARKAS BOS: ' + (err.message || err));
+      }
+    }
+
+    function updateBosConnBadges() {
+      const setB = (dot, lbl, ok, okT, failT) => {
+        const d = document.getElementById(dot);
+        const l = document.getElementById(lbl);
+        if (d) d.className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-400' : 'bg-rose-400'} shrink-0`;
+        if (l) l.innerText = ok ? okT : failT;
+      };
+      const sd = bosState.sisUnitCounts?.['SDIT Al Qalam'] || 0;
+      const smp = bosState.sisUnitCounts?.['SMPIT Al Qalam'] || 0;
+      setB('dotSisConn', 'lblSisConn', bosState.sisConnected, `SIS: SD ${sd} • SMP ${smp}`, 'SIS: Belum terhubung');
+      setB('dotHrisConn', 'lblHrisConn', bosState.hrisConnected, `HRIS: ${(bosState.hrisEmployees || []).length} GTK`, 'HRIS: Belum terhubung');
+      setB('dotKeuConn', 'lblKeuConn', bosState.keuConnected, 'Keuangan: Terkoneksi', 'Keuangan: Belum terhubung');
+    }
+
+    function populateBosSelectors() {
+      const yrSel = document.getElementById('globalBosYearFilter');
+      if (yrSel) {
+        const prev = yrSel.value || bosState.activeYear || '2026';
+        const yrs = (bosState.fiscalYearsList || ['2025', '2026', '2027']);
+        yrSel.innerHTML = yrs.map(y => `<option value="${escHtml(y)}">${escHtml(y)} (Jan–Des)</option>`).join('');
+        yrSel.value = yrs.includes(prev) ? prev : (bosState.activeYear || '2026');
+      }
+
+      const snpSel = document.getElementById('rkasSnpFilter');
+      if (snpSel) {
+        snpSel.innerHTML = `<option value="">Semua 8 SNP</option>` + BOS_STANDAR_SNP.map(s => `<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('');
+      }
+      const rkSnp = document.getElementById('rkBosSnp');
+      if (rkSnp) rkSnp.innerHTML = BOS_STANDAR_SNP.map(s => `<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('');
+      const rkKomp = document.getElementById('rkBosKomponen');
+      if (rkKomp) rkKomp.innerHTML = BOS_KOMPONEN_BOSP.map(k => `<option value="${escHtml(k)}">${escHtml(k)}</option>`).join('');
+
+      const mOpts = CALENDAR_MONTHS_BOS.map(m => `<option value="${m.key}">${m.label} (${m.tahap})</option>`).join('');
+      const rkBln = document.getElementById('rkBosBulan');
+      if (rkBln) rkBln.innerHTML = mOpts;
+      const bkuM = document.getElementById('bkuMonthFilter');
+      if (bkuM) bkuM.innerHTML = `<option value="">Semua Bulan (Jan&ndash;Des)</option>` + CALENDAR_MONTHS_BOS.map(m => `<option value="${m.key}">${m.label} (${m.tahap})</option>`).join('');
+      const tbBln = document.getElementById('tbBulan');
+      if (tbBln) tbBln.innerHTML = CALENDAR_MONTHS_BOS.map(m => `<option value="${m.key}">${m.label}</option>`).join('');
+    }
+
+    function getActiveBosFilters() {
+      return {
+        year: document.getElementById('globalBosYearFilter')?.value || bosState.activeYear || '2026',
+        unit: document.getElementById('globalBosUnitFilter')?.value || 'ALL'
+      };
+    }
+
+    function onGlobalBosFilterChange() { renderCurrentBosView(); }
+
+    let _bosOpenMenuGroup = '';
+
+    function toggleBosMenuGroup(groupName, navigateFn) {
+      if (_bosOpenMenuGroup === groupName && currentBosView === groupName) {
+        _bosOpenMenuGroup = '';
+        syncBosSidebarActiveState();
+        return;
+      }
+      _bosOpenMenuGroup = groupName;
+      if (typeof navigateFn === 'function') navigateFn();
+      else syncBosSidebarActiveState();
+    }
+
+    function switchBosSubMenu(groupName, subKey) {
+      _bosOpenMenuGroup = groupName;
+      if (groupName === 'honor_aset') {
+        honorAsetTab = subKey === 'aset' ? 'aset' : 'honor';
+        switchBosView('honor_aset');
+      } else if (groupName === 'laporan') {
+        bosLaporanTab = (subKey === 'bkubulan' || subKey === 'pajak' || subKey === 'tutup') ? subKey : 'snp';
+        switchBosView('laporan');
+      }
+    }
+
+    function syncBosSidebarActiveState() {
+      ['honor_aset', 'laporan'].forEach(g => {
+        const subBox = document.getElementById('bosSub-' + g);
+        const chev = document.getElementById('bosChev-' + g);
+        const isOpen = _bosOpenMenuGroup === g;
+        if (subBox) subBox.classList.toggle('hidden', !isOpen);
+        if (chev) chev.classList.toggle('-rotate-90', !isOpen);
+      });
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const isAct = b.getAttribute('data-nav') === currentBosView;
+        b.className = `nav-btn w-full flex items-center justify-start text-left gap-2.5 px-3 py-2.5 rounded-xl transition ${isAct ? 'bg-amber-400 text-teal-950 font-extrabold shadow' : 'text-teal-100/85 hover:bg-teal-800/60'}`;
+      });
+      const activeSub = currentBosView === 'honor_aset'
+        ? ('honor_aset:' + (honorAsetTab || 'honor'))
+        : (currentBosView === 'laporan' ? ('laporan:' + (bosLaporanTab || 'snp')) : '');
+      document.querySelectorAll('.subnav-btn').forEach(b => {
+        const isAct = b.getAttribute('data-sub') === activeSub;
+        b.className = `subnav-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition ${isAct ? 'bg-teal-800 text-amber-300 font-extrabold shadow-sm' : 'text-teal-100/80 hover:bg-teal-800/50 hover:text-white'}`;
+      });
+      const haBadge = document.getElementById('bosHaSubTitleBadge');
+      if (haBadge) haBadge.textContent = honorAsetTab === 'aset' ? 'Register Barang & Buku Modal (5502)' : 'Honorarium Pegawai (HRIS Utama)';
+      const lapMap = {
+        snp: 'Rekap 8 Standar Nasional Pendidikan (SNP)',
+        bkubulan: 'Buku Kas Umum (BKU) & Saldo Bulanan',
+        pajak: 'Buku Pembantu Pajak (PPn / PPh)',
+        tutup: 'Riwayat Tutup Buku Bulanan BOSP'
+      };
+      const lapBadge = document.getElementById('bosLapSubTitleBadge');
+      if (lapBadge) lapBadge.textContent = lapMap[bosLaporanTab || 'snp'] || 'Laporan BKU & 8 SNP';
+    }
+
+    function switchBosView(viewName) {
+      currentBosView = viewName;
+      _bosOpenMenuGroup = (viewName === 'honor_aset' || viewName === 'laporan') ? viewName : '';
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('view-' + viewName)?.classList.remove('hidden');
+      syncBosSidebarActiveState();
+      renderCurrentBosView();
+    }
+
+    function renderCurrentBosView() {
+      updatePendingBadges();
+      if (currentBosView === 'dashboard') renderDashboardBosView();
+      else if (currentBosView === 'pagu') renderPaguBosView();
+      else if (currentBosView === 'rkas') renderRkasBosView();
+      else if (currentBosView === 'bku') renderBkuView();
+      else if (currentBosView === 'honor_aset') renderHonorAsetView();
+      else if (currentBosView === 'laporan') renderBosLaporanView();
+      else if (currentBosView === 'settings') renderBosSettingsView();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function updatePendingBadges() {
+      const f = getActiveBosFilters();
+      const pendingRkas = (bosState.rkasItems || []).filter(r => r.Tahun_Anggaran === f.year && (f.unit === 'ALL' || r.Unit_Sekolah === f.unit) && r.Status_Pengesahan === 'Menunggu Kepsek').length;
+      const pendingBku = (bosState.bkuTransactions || []).filter(b => b.Tahun_Anggaran === f.year && (f.unit === 'ALL' || b.Unit_Sekolah === f.unit) && b.Status_BKU !== 'Void' && b.Status_Kepsek === 'Menunggu Kepsek').length;
+      const rEl = document.getElementById('navBadgeRkasDraft');
+      const bEl = document.getElementById('navBadgeBkuPending');
+      if (rEl) { rEl.innerText = pendingRkas; rEl.classList.toggle('hidden', pendingRkas <= 0); }
+      if (bEl) { bEl.innerText = pendingBku; bEl.classList.toggle('hidden', pendingBku <= 0); }
+    }
+
+    function computeBosMetrics(yearOverride, unitOverride) {
+      const f = getActiveBosFilters();
+      const year = yearOverride || f.year;
+      const unit = unitOverride || f.unit;
+      const matchUnit = u => (unit === 'ALL' || u === unit);
+
+      const pagus = (bosState.paguList || []).filter(p => p.Tahun_Anggaran === year && matchUnit(p.Unit_Sekolah));
+      const rkas = (bosState.rkasItems || []).filter(r => r.Tahun_Anggaran === year && matchUnit(r.Unit_Sekolah));
+      const bkus = (bosState.bkuTransactions || []).filter(b => b.Tahun_Anggaran === year && matchUnit(b.Unit_Sekolah) && b.Status_BKU !== 'Void');
+
+      const totalPaguMurni = pagus.reduce((s, p) => s + Number(p.Pagu_Murni || 0), 0);
+      const totalSilpaPagu = pagus.reduce((s, p) => s + Number(p.SILPA_Tahun_Lalu || 0), 0);
+      const totalPagu = pagus.reduce((s, p) => s + Number(p.Total_Anggaran_BOS || 0), 0);
+      const totalRkas = rkas.reduce((s, r) => s + Number(r.Total_Anggaran || 0), 0);
+
+      const danaMasuk = bkus.filter(b => b.Jenis_BKU === 'PENERIMAAN').reduce((s, b) => s + b.Nominal, 0);
+      const belanjaOps = bkus.filter(b => b.Jenis_BKU === 'PENGELUARAN' && b.Kode_COA_Keu !== '5502' && b.Status_Kepsek !== 'Ditolak').reduce((s, b) => s + b.Nominal, 0);
+      const belanjaModal = bkus.filter(b => b.Jenis_BKU === 'PENGELUARAN' && b.Kode_COA_Keu === '5502' && b.Status_Kepsek !== 'Ditolak').reduce((s, b) => s + b.Nominal, 0);
+      const totalBelanja = belanjaOps + belanjaModal;
+      const belanjaHonor = bkus.filter(b => b.Jenis_BKU === 'PENGELUARAN' && (b.Kategori_Trx === 'HONOR_HRIS' || b.Pegawai_ID_HRIS) && b.Status_Kepsek !== 'Ditolak').reduce((s, b) => s + b.Nominal, 0);
+
+      const pajakPungut = bkus.filter(b => b.Jenis_BKU === 'PUNGUT_PAJAK').reduce((s, b) => s + b.Nominal, 0);
+      const pajakSetor = bkus.filter(b => b.Jenis_BKU === 'SETOR_PAJAK').reduce((s, b) => s + b.Nominal, 0);
+      const utangPajak = Math.max(0, pajakPungut - pajakSetor);
+
+      const sisaKasBos = danaMasuk - totalBelanja + pajakPungut - pajakSetor;
+      const pctHonor = totalPagu > 0 ? Math.round((belanjaHonor / totalPagu) * 1000) / 10 : 0;
+      const batasHonor = Number(bosState.settings?.BATAS_PERSEN_HONOR || 50);
+
+      return { year, unit, pagus, rkas, bkus, totalPaguMurni, totalSilpaPagu, totalPagu, totalRkas, danaMasuk, belanjaOps, belanjaModal, totalBelanja, belanjaHonor, pctHonor, batasHonor, pajakPungut, pajakSetor, utangPajak, sisaKasBos };
+    }
+
+    function renderDashboardBosView() {
+      const m = computeBosMetrics();
+      const alertsEl = document.getElementById('dashBosAlerts');
+      const alerts = [];
+      if (m.pctHonor > m.batasHonor) {
+        alerts.push(`<div class="p-3 rounded-2xl bg-rose-50 border border-rose-300 text-rose-900 font-bold text-xs">Peringatan Juknis BOSP: Porsi belanja Honorarium saat ini (${m.pctHonor}%) melebihi batas acuan ${m.batasHonor}% dari Total Pagu BOS.</div>`);
+      }
+      if (m.utangPajak > 0) {
+        alerts.push(`<div class="p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 font-semibold text-xs">Terdapat pungutan pajak PPn/PPh sebesar <strong>${formatRp(m.utangPajak)}</strong> yang belum disetor ke Kas Negara.</div>`);
+      }
+      if (alertsEl) alertsEl.innerHTML = alerts.join('');
+
+      document.getElementById('dashBosKpiGrid').innerHTML = [
+        { lbl: `Total Pagu BOS ${m.year}`, val: formatRp(m.totalPagu), sub: `Murni ${formatRp(m.totalPaguMurni)} + SILPA ${formatRp(m.totalSilpaPagu)}`, cls: 'bg-teal-900 text-white' },
+        { lbl: 'RKAS BOS Disusun', val: formatRp(m.totalRkas), sub: `${m.rkas.length} kegiatan 8 SNP`, cls: 'bg-white border border-slate-200' },
+        { lbl: 'Dana BOS Masuk BKU', val: formatRp(m.danaMasuk), sub: 'Tahap 1 / Tahap 2 / SILPA', cls: 'bg-emerald-50 border border-emerald-200 text-emerald-950' },
+        { lbl: 'Total Realisasi Belanja', val: formatRp(m.totalBelanja), sub: `Ops ${formatRp(m.belanjaOps)} • Modal ${formatRp(m.belanjaModal)}`, cls: 'bg-rose-50 border border-rose-200 text-rose-950' },
+        { lbl: 'Sisa Kas BOS (BKU)', val: formatRp(m.sisaKasBos), sub: `Utang Pajak: ${formatRp(m.utangPajak)}`, cls: 'bg-sky-50 border border-sky-200 text-sky-950' },
+        { lbl: 'Porsi Honor HRIS', val: `${m.pctHonor}%`, sub: `${formatRp(m.belanjaHonor)} (Batas ${m.batasHonor}%)`, cls: m.pctHonor > m.batasHonor ? 'bg-rose-100 border border-rose-300 text-rose-900' : 'bg-amber-50 border border-amber-200 text-amber-950' }
+      ].map(k => `
+        <div class="rounded-2xl p-3.5 shadow-sm ${k.cls}">
+          <div class="text-[10px] font-bold opacity-80">${escHtml(k.lbl)}</div>
+          <div class="text-base sm:text-lg font-extrabold mt-1">${k.val}</div>
+          <div class="text-[10px] opacity-75 mt-1 truncate">${escHtml(k.sub)}</div>
+        </div>
+      `).join('');
+
+      const units = m.unit === 'ALL' ? ['SDIT Al Qalam', 'SMPIT Al Qalam'] : [m.unit];
+      document.getElementById('dashBosUnitCards').innerHTML = units.map(u => {
+        const um = computeBosMetrics(m.year, u);
+        const pctSerap = um.totalPagu > 0 ? Math.min(100, Math.round((um.totalBelanja / um.totalPagu) * 100)) : 0;
+        const sisCnt = bosState.sisUnitCounts?.[u] || 0;
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 text-xs">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-[10px] font-bold text-teal-700 uppercase">BOSP UNIT SEKOLAH • ${escHtml(m.year)}</div>
+                <h4 class="text-sm font-extrabold text-slate-900">${escHtml(u)}</h4>
+              </div>
+              <span class="px-2.5 py-1 rounded-xl bg-teal-100 text-teal-900 font-extrabold text-[11px]">Siswa SIS: ${sisCnt}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="p-2 rounded-xl bg-slate-50"><div class="text-[10px] text-slate-500">Pagu + SILPA</div><div class="font-extrabold">${formatRp(um.totalPagu)}</div></div>
+              <div class="p-2 rounded-xl bg-rose-50"><div class="text-[10px] text-rose-700">Realisasi BKU</div><div class="font-extrabold text-rose-900">${formatRp(um.totalBelanja)}</div></div>
+              <div class="p-2 rounded-xl bg-emerald-50"><div class="text-[10px] text-emerald-700">Sisa Saldo BOS</div><div class="font-extrabold text-emerald-900">${formatRp(um.sisaKasBos)}</div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] font-bold mb-1"><span>Serapan terhadap Pagu</span><span>${pctSerap}%</span></div>
+              <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden"><div class="bg-teal-600 h-2 rounded-full" style="width:${pctSerap}%"></div></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('dashSnpBreakdown').innerHTML = BOS_STANDAR_SNP.map(snp => {
+        const angg = m.rkas.filter(r => r.Standar_SNP === snp).reduce((s, r) => s + r.Total_Anggaran, 0);
+        const real = m.rkas.filter(r => r.Standar_SNP === snp).reduce((s, r) => s + r.Total_Realisasi, 0);
+        const pct = angg > 0 ? Math.min(100, Math.round((real / angg) * 100)) : 0;
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px]"><span class="font-semibold truncate">${escHtml(snp)}</span><span class="font-bold whitespace-nowrap">${formatRp(real)} / ${formatRp(angg)} (${pct}%)</span></div>
+            <div class="w-full bg-slate-100 h-1.5 rounded-full"><div class="bg-emerald-600 h-1.5 rounded-full" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('dashRecentBkuList').innerHTML = m.bkus.slice(0, 6).map(b => `
+        <div class="py-2 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-bold text-slate-900 truncate">${escHtml(b.Uraian)}</div>
+            <div class="text-[10px] text-slate-500">${escHtml(b.Tanggal_Trx)} &bull; ${escHtml(b.Unit_Sekolah)} &bull; ${escHtml(b.Kategori_Trx)}</div>
+          </div>
+          <div class="font-extrabold whitespace-nowrap ${b.Jenis_BKU === 'PENERIMAAN' ? 'text-emerald-700' : 'text-rose-700'}">${b.Jenis_BKU === 'PENERIMAAN' ? '+' : '-'}${formatRp(b.Nominal)}</div>
+        </div>
+      `).join('') || '<div class="py-6 text-center text-slate-400">Belum ada transaksi BKU.</div>';
+    }
+
+    /* ================= VIEW 2: PAGU & SISWA SIS ================= */
+    function renderPaguBosView() {
+      const f = getActiveBosFilters();
+      const units = f.unit === 'ALL' ? ['SDIT Al Qalam', 'SMPIT Al Qalam'] : [f.unit];
+      document.getElementById('paguUnitCardsWrap').innerHTML = units.map(u => {
+        const pg = (bosState.paguList || []).find(p => p.Tahun_Anggaran === f.year && p.Unit_Sekolah === u) || {
+          Tahun_Anggaran: f.year, Unit_Sekolah: u, Jumlah_Siswa: bosState.sisUnitCounts?.[u] || 0,
+          Tarif_Per_Siswa: u.includes('SMP') ? 1100000 : 900000, Pagu_Tahap1: 0, Pagu_Tahap2: 0, Pagu_Murni: 0, SILPA_Tahun_Lalu: 0, Total_Anggaran_BOS: 0
+        };
+        const sisAktif = bosState.sisUnitCounts?.[u] || 0;
+        const estPagu = sisAktif * Number(pg.Tarif_Per_Siswa || 0);
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-[10px] font-bold text-teal-700">PAGU BOSP ${escHtml(f.year)}</div>
+                <h4 class="font-extrabold text-base text-slate-900">${escHtml(u)}</h4>
+              </div>
+              <button type="button" onclick="openPaguBosModal('${escHtml(u)}')" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white font-bold">Edit Pagu &amp; SILPA</button>
+            </div>
+            <div class="p-3 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-between">
+              <div><div class="text-[10px] font-bold text-teal-800">Jumlah Siswa Aktif SIS Utama Real-Time</div><div class="font-extrabold text-sm text-teal-950">${sisAktif} siswa (Est. ${formatRp(estPagu)})</div></div>
+              <div class="text-right"><div class="text-[10px] text-slate-500">Cut-off Pagu Tersimpan</div><div class="font-extrabold">${pg.Jumlah_Siswa} siswa @ ${formatRp(pg.Tarif_Per_Siswa)}</div></div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div class="p-2.5 rounded-xl bg-slate-50"><div class="text-[10px] text-slate-500">Tahap 1 (Jan–Jun)</div><div class="font-extrabold">${formatRp(pg.Pagu_Tahap1)}</div></div>
+              <div class="p-2.5 rounded-xl bg-slate-50"><div class="text-[10px] text-slate-500">Tahap 2 (Jul–Des)</div><div class="font-extrabold">${formatRp(pg.Pagu_Tahap2)}</div></div>
+              <div class="p-2.5 rounded-xl bg-amber-50"><div class="text-[10px] text-amber-800">SILPA Lalu</div><div class="font-extrabold text-amber-900">${formatRp(pg.SILPA_Tahun_Lalu)}</div></div>
+              <div class="p-2.5 rounded-xl bg-teal-900 text-white"><div class="text-[10px] text-teal-200">Total Anggaran BOS</div><div class="font-extrabold text-amber-300">${formatRp(pg.Total_Anggaran_BOS)}</div></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openPaguBosModal(unitPref) {
+      const f = getActiveBosFilters();
+      const u = unitPref || (f.unit !== 'ALL' ? f.unit : 'SDIT Al Qalam');
+      const existing = (bosState.paguList || []).find(p => p.Tahun_Anggaran === f.year && p.Unit_Sekolah === u);
+      document.getElementById('pgId').value = existing ? existing.ID_Pagu_BOS : '';
+      document.getElementById('pgTahun').value = f.year;
+      document.getElementById('pgUnit').value = u;
+      const defTarif = u.includes('SMP') ? Number(bosState.settings?.TARIF_BOS_SMPIT || 1100000) : Number(bosState.settings?.TARIF_BOS_SDIT || 900000);
+      document.getElementById('pgJmlSiswa').value = existing ? existing.Jumlah_Siswa : (bosState.sisUnitCounts?.[u] || 0);
+      document.getElementById('pgTarif').value = existing ? existing.Tarif_Per_Siswa : defTarif;
+      document.getElementById('pgTahap1').value = existing ? existing.Pagu_Tahap1 : 0;
+      document.getElementById('pgTahap2').value = existing ? existing.Pagu_Tahap2 : 0;
+      document.getElementById('pgSilpa').value = existing ? existing.SILPA_Tahun_Lalu : 0;
+      document.getElementById('pgCutoff').value = existing?.Tgl_CutOff_Dapodik || '';
+      document.getElementById('pgCatatan').value = existing?.Catatan || '';
+      if (!existing) recalcPaguModalTotal(); else recalcPaguFromTahap();
+      openModal('paguBosModal');
+    }
+
+    function onPaguUnitModalChange() {
+      const u = document.getElementById('pgUnit').value;
+      const f = getActiveBosFilters();
+      const existing = (bosState.paguList || []).find(p => p.Tahun_Anggaran === f.year && p.Unit_Sekolah === u);
+      if (existing) openPaguBosModal(u);
+      else fillPaguSiswaFromSis();
+    }
+
+    function fillPaguSiswaFromSis() {
+      const u = document.getElementById('pgUnit').value;
+      const cnt = bosState.sisUnitCounts?.[u] || 0;
+      document.getElementById('pgJmlSiswa').value = cnt;
+      recalcPaguModalTotal();
+    }
+
+    function recalcPaguModalTotal() {
+      const jml = Number(document.getElementById('pgJmlSiswa').value || 0);
+      const tarif = Number(document.getElementById('pgTarif').value || 0);
+      const murni = jml * tarif;
+      const t1 = Math.round(murni * 0.5);
+      const t2 = Math.max(0, murni - t1);
+      document.getElementById('pgTahap1').value = t1;
+      document.getElementById('pgTahap2').value = t2;
+      recalcPaguFromTahap();
+    }
+
+    function recalcPaguFromTahap() {
+      const t1 = Number(document.getElementById('pgTahap1').value || 0);
+      const t2 = Number(document.getElementById('pgTahap2').value || 0);
+      const silpa = Number(document.getElementById('pgSilpa').value || 0);
+      document.getElementById('pgModalTotalPreview').innerHTML = `<span>Total Anggaran BOS (Murni + SILPA):</span><span>${formatRp(t1 + t2 + silpa)}</span>`;
+    }
+
+    async function syncSisToPaguForms() {
+      if (!bosState.sisConnected) { alert('SIS Utama belum terhubung. Atur ID Spreadsheet SIS di menu Pengaturan.'); return; }
+      await reloadBosData(true, true);
+    }
+
+    async function submitPaguBosForm(e) {
+      e.preventDefault();
+      const res = await callBosApi('savePaguBos', [{
+        ID_Pagu_BOS: document.getElementById('pgId').value,
+        Tahun_Anggaran: document.getElementById('pgTahun').value.trim(),
+        Unit_Sekolah: document.getElementById('pgUnit').value,
+        Jumlah_Siswa: Number(document.getElementById('pgJmlSiswa').value || 0),
+        Tarif_Per_Siswa: Number(document.getElementById('pgTarif').value || 0),
+        Pagu_Tahap1: Number(document.getElementById('pgTahap1').value || 0),
+        Pagu_Tahap2: Number(document.getElementById('pgTahap2').value || 0),
+        SILPA_Tahun_Lalu: Number(document.getElementById('pgSilpa').value || 0),
+        Tgl_CutOff_Dapodik: document.getElementById('pgCutoff').value,
+        Catatan: document.getElementById('pgCatatan').value.trim(),
+        Actor: bosState.user?.Nama_Lengkap || 'Admin BOS'
+      }]);
+      const idx = (bosState.paguList || []).findIndex(p => p.ID_Pagu_BOS === res.record.ID_Pagu_BOS);
+      if (idx >= 0) bosState.paguList[idx] = res.record; else bosState.paguList.push(res.record);
+      closeModal('paguBosModal');
+      renderCurrentBosView();
+    }
+
+    /* ================= VIEW 3: RKAS BOS ================= */
+    function renderRkasBosView() {
+      const m = computeBosMetrics();
+      const q = String(document.getElementById('rkasSearchInput')?.value || '').trim().toLowerCase();
+      const snpF = document.getElementById('rkasSnpFilter')?.value || '';
+      const stF = document.getElementById('rkasStatusFilter')?.value || '';
+
+      const sisaPagu = m.totalPagu - m.totalRkas;
+      document.getElementById('rkasBosPaguBanner').innerHTML = [
+        { l: 'Total Pagu BOS (+SILPA)', v: formatRp(m.totalPagu), c: 'bg-teal-50 border-teal-200 text-teal-950' },
+        { l: 'Total RKAS BOS Disusun', v: formatRp(m.totalRkas), c: 'bg-white border-slate-200' },
+        { l: 'Sisa Pagu Belum Dialokasikan', v: formatRp(sisaPagu), c: sisaPagu < 0 ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-emerald-50 border-emerald-200 text-emerald-900' },
+        { l: 'Realisasi BKU Terhubung', v: formatRp(m.totalBelanja), c: 'bg-sky-50 border-sky-200 text-sky-900' }
+      ].map(x => `<div class="p-3 rounded-2xl border ${x.c}"><div class="text-[10px] font-bold opacity-75">${x.l}</div><div class="text-sm font-extrabold mt-0.5">${x.v}</div></div>`).join('');
+
+      const list = m.rkas.filter(r => {
+        if (snpF && r.Standar_SNP !== snpF) return false;
+        if (stF && r.Status_Pengesahan !== stF) return false;
+        if (q) {
+          const h = `${r.Kode_Kegiatan} ${r.Standar_SNP} ${r.Komponen_BOSP} ${r.Uraian_Belanja}`.toLowerCase();
+          if (!h.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const canApp = canKepsekApprove();
+      document.getElementById('btnApproveAllRkasKepsek')?.classList.toggle('hidden', !canApp);
+
+      document.getElementById('rkasBosTableBody').innerHTML = list.length ? list.map(r => {
+        const stCls = r.Status_Pengesahan === 'Disahkan Kepsek' ? 'bg-emerald-100 text-emerald-800' : (r.Status_Pengesahan === 'Menunggu Kepsek' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700');
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3"><div class="font-bold">${escHtml(r.Unit_Sekolah)}</div><div class="text-[10px] font-mono text-slate-500">${escHtml(r.Kode_Kegiatan || '-')}</div></td>
+            <td class="py-2 px-3"><div class="font-semibold text-teal-900">${escHtml(r.Standar_SNP)}</div><div class="text-[10px] text-slate-500">${escHtml(r.Komponen_BOSP)}</div></td>
+            <td class="py-2 px-3"><div class="font-bold text-slate-900">${escHtml(r.Uraian_Belanja)}</div><div class="text-[10px] text-slate-500">COA Keuangan: <strong>${escHtml(r.Kategori_Akun_Keu)}</strong></div></td>
+            <td class="py-2 px-3 text-center"><div>${escHtml(r.Tahap_Target)}</div><div class="text-[10px] text-slate-500">${r.Volume} ${escHtml(r.Satuan)}</div></td>
+            <td class="py-2 px-3 text-right font-extrabold">${formatRp(r.Total_Anggaran)}</td>
+            <td class="py-2 px-3 text-right font-bold text-rose-700">${formatRp(r.Total_Realisasi)}</td>
+            <td class="py-2 px-3 text-right font-extrabold ${r.Sisa_Anggaran < 0 ? 'text-rose-700' : 'text-emerald-800'}">${formatRp(r.Sisa_Anggaran)}</td>
+            <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${stCls}">${escHtml(r.Status_Pengesahan)}</span>${r.Disahkan_Oleh ? `<div class="text-[9px] text-slate-400 mt-0.5">${escHtml(r.Disahkan_Oleh)}</div>` : ''}</td>
+            <td class="py-2 px-3 text-center whitespace-nowrap space-x-1">
+              ${(canApp && r.Status_Pengesahan !== 'Disahkan Kepsek') ? `<button type="button" onclick="approveSingleRkasKepsek('${escHtml(r.ID_RKAS_BOS)}')" class="px-2 py-1 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">Sahkan</button>` : ''}
+              ${!isViewerOnly() ? `<button type="button" onclick="editRkasBos('${escHtml(r.ID_RKAS_BOS)}')" class="px-2 py-1 rounded bg-slate-100 font-bold text-[10px]">Edit</button><button type="button" onclick="deleteRkasBos('${escHtml(r.ID_RKAS_BOS)}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-bold text-[10px]">Hapus</button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('') : `<tr><td colspan="9" class="py-8 text-center text-slate-400">Belum ada item RKAS BOS pada tahun anggaran ini.</td></tr>`;
+    }
+
+    function openRkasBosModal(item) {
+      const f = getActiveBosFilters();
+      document.getElementById('rkBosId').value = item ? item.ID_RKAS_BOS : '';
+      document.getElementById('rkBosTahun').value = item ? item.Tahun_Anggaran : f.year;
+      document.getElementById('rkBosUnit').value = item ? item.Unit_Sekolah : (f.unit !== 'ALL' ? f.unit : 'SDIT Al Qalam');
+      document.getElementById('rkBosKode').value = item ? (item.Kode_Kegiatan || '') : '';
+      if (item?.Standar_SNP) document.getElementById('rkBosSnp').value = item.Standar_SNP;
+      if (item?.Komponen_BOSP) document.getElementById('rkBosKomponen').value = item.Komponen_BOSP;
+      document.getElementById('rkBosAkunKeu').value = item ? (item.Kategori_Akun_Keu || '5501') : '5501';
+      document.getElementById('rkBosTahap').value = item ? (item.Tahap_Target || 'Tahap 1') : 'Tahap 1';
+      document.getElementById('rkBosBulan').value = item ? (item.Bulan_Target || '01') : '01';
+      document.getElementById('rkBosUraian').value = item ? item.Uraian_Belanja : '';
+      document.getElementById('rkBosVol').value = item ? item.Volume : 1;
+      document.getElementById('rkBosSatuan').value = item ? (item.Satuan || 'Paket') : 'Paket';
+      document.getElementById('rkBosHarga').value = item ? item.Harga_Satuan : 0;
+      document.getElementById('rkBosTotal').value = item ? item.Total_Anggaran : 0;
+      document.getElementById('rkBosStatus').value = item ? (item.Status_Pengesahan || 'Disahkan Kepsek') : (canKepsekApprove() ? 'Disahkan Kepsek' : 'Menunggu Kepsek');
+      document.getElementById('rkBosCatatan').value = item ? (item.Catatan || '') : '';
+      openModal('rkasBosModal');
+    }
+
+    function editRkasBos(id) {
+      const it = (bosState.rkasItems || []).find(r => r.ID_RKAS_BOS === id);
+      if (it) openRkasBosModal(it);
+    }
+
+    function recalcRkasBosModal() {
+      const v = Number(document.getElementById('rkBosVol').value || 1);
+      const h = Number(document.getElementById('rkBosHarga').value || 0);
+      document.getElementById('rkBosTotal').value = Math.round(v * h);
+    }
+
+    async function submitRkasBosForm(e) {
+      e.preventDefault();
+      const status = document.getElementById('rkBosStatus').value;
+      const res = await callBosApi('saveRkasBosItem', [{
+        ID_RKAS_BOS: document.getElementById('rkBosId').value,
+        Tahun_Anggaran: document.getElementById('rkBosTahun').value.trim(),
+        Unit_Sekolah: document.getElementById('rkBosUnit').value,
+        Kode_Kegiatan: document.getElementById('rkBosKode').value.trim(),
+        Standar_SNP: document.getElementById('rkBosSnp').value,
+        Komponen_BOSP: document.getElementById('rkBosKomponen').value,
+        Kategori_Akun_Keu: document.getElementById('rkBosAkunKeu').value,
+        Tahap_Target: document.getElementById('rkBosTahap').value,
+        Bulan_Target: document.getElementById('rkBosBulan').value,
+        Uraian_Belanja: document.getElementById('rkBosUraian').value.trim(),
+        Volume: Number(document.getElementById('rkBosVol').value || 1),
+        Satuan: document.getElementById('rkBosSatuan').value.trim(),
+        Harga_Satuan: Number(document.getElementById('rkBosHarga').value || 0),
+        Total_Anggaran: Number(document.getElementById('rkBosTotal').value || 0),
+        Status_Pengesahan: status,
+        Disahkan_Oleh: status === 'Disahkan Kepsek' ? (bosState.user?.Nama_Lengkap || 'Kepala Sekolah') : '',
+        Catatan: document.getElementById('rkBosCatatan').value.trim(),
+        Actor: bosState.user?.Nama_Lengkap || 'Admin BOS'
+      }]);
+      const idx = (bosState.rkasItems || []).findIndex(r => r.ID_RKAS_BOS === res.record.ID_RKAS_BOS);
+      if (idx >= 0) bosState.rkasItems[idx] = res.record; else bosState.rkasItems.push(res.record);
+      closeModal('rkasBosModal');
+      renderCurrentBosView();
+    }
+
+    async function approveSingleRkasKepsek(id) {
+      await callBosApi('approveRkasBosBatchKepsek', [{ ids: [id], status: 'Disahkan Kepsek', approver: bosState.user?.Nama_Lengkap || 'Kepala Sekolah' }]);
+      await reloadBosData(false, false);
+    }
+
+    async function approveFilteredRkasKepsek() {
+      const m = computeBosMetrics();
+      const ids = m.rkas.filter(r => r.Status_Pengesahan !== 'Disahkan Kepsek').map(r => r.ID_RKAS_BOS);
+      if (!ids.length) { alert('Semua RKAS BOS pada filter saat ini sudah disahkan Kepala Sekolah.'); return; }
+      if (!confirm(`Sahkan ${ids.length} item RKAS BOS atas wewenang Kepala Sekolah?`)) return;
+      await callBosApi('approveRkasBosBatchKepsek', [{ ids, status: 'Disahkan Kepsek', approver: bosState.user?.Nama_Lengkap || 'Kepala Sekolah' }]);
+      await reloadBosData(false, false);
+    }
+
+    async function deleteRkasBos(id) {
+      if (!confirm('Hapus item RKAS BOS ini?')) return;
+      await callBosApi('deleteRkasBosItem', [id, bosState.user?.Nama_Lengkap || 'Admin BOS']);
+      bosState.rkasItems = (bosState.rkasItems || []).filter(r => r.ID_RKAS_BOS !== id);
+      renderCurrentBosView();
+    }
+
+    function openBulkRkasBosModal() { bulkRkasValid = []; document.getElementById('bulkRkasBosFileInput').value = ''; document.getElementById('bulkRkasBosPreviewWrap').innerHTML = ''; openModal('bulkRkasBosModal'); }
+    function downloadBulkRkasBosTemplate() {
+      const yr = getActiveBosFilters().year;
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{
+        Tahun_Anggaran: yr, Unit_Sekolah: 'SDIT Al Qalam', Kode_Kegiatan: '03.02.01',
+        Standar_SNP: BOS_STANDAR_SNP[4], Komponen_BOSP: BOS_KOMPONEN_BOSP[7],
+        Kategori_Akun_Keu: '5501', Uraian_Belanja: 'Pemeliharaan AC & Kelas', Tahap_Target: 'Tahap 1',
+        Bulan_Target: '03', Volume: 1, Satuan: 'Paket', Harga_Satuan: 2500000, Total_Anggaran: 2500000, Status_Pengesahan: 'Disahkan Kepsek'
+      }]), 'RKAS_BOS');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(BOS_STANDAR_SNP.map(s => ({ Standar_SNP: s }))), 'Ref_SNP');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(BOS_KOMPONEN_BOSP.map(k => ({ Komponen_BOSP: k }))), 'Ref_Komponen');
+      XLSX.writeFile(wb, `Template_RKAS_BOS_${yr}.xlsx`);
+    }
+    function handleBulkRkasBosExcel(inp) {
+      const file = inp.files?.[0]; if (!file) return;
+      const rd = new FileReader();
+      rd.onload = ev => {
+        const wb = XLSX.read(ev.target.result, { type: 'array' });
+        const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+        bulkRkasValid = raw.filter(r => parseNumInput(r.Total_Anggaran || (r.Volume * r.Harga_Satuan)) > 0).map(r => ({
+          Tahun_Anggaran: String(r.Tahun_Anggaran || getActiveBosFilters().year).trim(),
+          Unit_Sekolah: String(r.Unit_Sekolah || 'SDIT Al Qalam').trim(),
+          Kode_Kegiatan: String(r.Kode_Kegiatan || '').trim(),
+          Standar_SNP: String(r.Standar_SNP || BOS_STANDAR_SNP[4]).trim(),
+          Komponen_BOSP: String(r.Komponen_BOSP || BOS_KOMPONEN_BOSP[2]).trim(),
+          Kategori_Akun_Keu: String(r.Kategori_Akun_Keu || '5501').trim(),
+          Uraian_Belanja: String(r.Uraian_Belanja || '').trim(),
+          Tahap_Target: String(r.Tahap_Target || 'Tahap 1').trim(),
+          Bulan_Target: String(r.Bulan_Target || '01').padStart(2, '0'),
+          Volume: Math.max(1, parseNumInput(r.Volume || 1)),
+          Satuan: String(r.Satuan || 'Paket').trim(),
+          Harga_Satuan: parseNumInput(r.Harga_Satuan || r.Total_Anggaran),
+          Total_Anggaran: parseNumInput(r.Total_Anggaran || (r.Volume * r.Harga_Satuan)),
+          Status_Pengesahan: String(r.Status_Pengesahan || 'Disahkan Kepsek').trim()
+        }));
+        document.getElementById('bulkRkasBosSummary').innerText = `${bulkRkasValid.length} baris RKAS BOS siap disimpan.`;
+        document.getElementById('btnSaveBulkRkasBos').disabled = !bulkRkasValid.length;
+        document.getElementById('bulkRkasBosPreviewWrap').innerHTML = `<table class="w-full text-[11px]"><thead class="bg-slate-50"><tr><th class="p-2 text-left">Unit</th><th class="p-2 text-left">SNP</th><th class="p-2 text-left">Uraian</th><th class="p-2 text-right">Total</th></tr></thead><tbody>${bulkRkasValid.map(v => `<tr class="border-t"><td class="p-2">${escHtml(v.Unit_Sekolah)}</td><td class="p-2">${escHtml(v.Standar_SNP)}</td><td class="p-2">${escHtml(v.Uraian_Belanja)}</td><td class="p-2 text-right font-bold">${formatRp(v.Total_Anggaran)}</td></tr>`).join('')}</tbody></table>`;
+      };
+      rd.readAsArrayBuffer(file);
+    }
+    async function submitBulkRkasBos() {
+      const res = await callBosApi('importRkasBosBatch', [{ items: bulkRkasValid, actor: bosState.user?.Nama_Lengkap || 'Admin BOS' }]);
+      alert(`Berhasil mengupload ${res.count} item RKAS BOS.`);
+      closeModal('bulkRkasBosModal');
+      await reloadBosData(false, false);
+    }
+    function exportRkasBosExcel() {
+      const m = computeBosMetrics();
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(m.rkas), 'RKAS_BOS');
+      XLSX.writeFile(wb, `RKAS_BOS_${m.year}.xlsx`);
+    }
+
+    /* ================= VIEW 4: BKU & PAJAK ================= */
+    function setBkuTab(t) { bkuTab = t; renderBkuView(); }
+
+    function renderBkuView() {
+      ['ALL', 'MASUK', 'KELUAR', 'HONOR', 'PAJAK'].forEach(t => {
+        const el = document.getElementById('bkuTab' + t);
+        if (el) el.className = `px-2.5 py-1.5 rounded-lg transition ${bkuTab === t ? 'bg-teal-800 text-white shadow' : 'text-slate-600 hover:text-slate-900'}`;
+      });
+      const m = computeBosMetrics();
+      const q = String(document.getElementById('bkuSearchInput')?.value || '').trim().toLowerCase();
+      const mF = document.getElementById('bkuMonthFilter')?.value || '';
+      const kF = document.getElementById('bkuKepsekFilter')?.value || '';
+
+      document.getElementById('bkuSummaryStrip').innerHTML = [
+        { l: 'Dana Masuk + SILPA', v: formatRp(m.danaMasuk), c: 'bg-emerald-50 border-emerald-200 text-emerald-900' },
+        { l: 'Belanja Ops (5501)', v: formatRp(m.belanjaOps), c: 'bg-rose-50 border-rose-200 text-rose-900' },
+        { l: 'Belanja Modal (5502)', v: formatRp(m.belanjaModal), c: 'bg-amber-50 border-amber-200 text-amber-900' },
+        { l: 'Saldo Kas BKU', v: formatRp(m.sisaKasBos), c: 'bg-teal-900 text-white' },
+        { l: 'Utang Pajak (Belum Setor)', v: formatRp(m.utangPajak), c: 'bg-purple-50 border-purple-200 text-purple-900' }
+      ].map(x => `<div class="p-2.5 rounded-2xl border ${x.c}"><div class="text-[10px] font-bold opacity-80">${x.l}</div><div class="text-sm font-extrabold">${x.v}</div></div>`).join('');
+
+      const list = m.bkus.filter(b => {
+        if (bkuTab === 'MASUK' && b.Jenis_BKU !== 'PENERIMAAN') return false;
+        if (bkuTab === 'KELUAR' && b.Jenis_BKU !== 'PENGELUARAN') return false;
+        if (bkuTab === 'HONOR' && !(b.Jenis_BKU === 'PENGELUARAN' && (b.Kategori_Trx === 'HONOR_HRIS' || b.Pegawai_ID_HRIS))) return false;
+        if (bkuTab === 'PAJAK' && b.Jenis_BKU.indexOf('PAJAK') === -1 && !b.PPn_Nominal && !b.PPh_Nominal) return false;
+        if (mF && String(b.Tanggal_Trx || '').slice(5, 7) !== mF) return false;
+        if (kF && b.Status_Kepsek !== kF) return false;
+        if (q) {
+          const hay = `${b.No_Bukti} ${b.Uraian} ${b.Nama_Pihak} ${b.No_SIPLah_Ref} ${b.Standar_SNP}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const canApp = canKepsekApprove();
+      document.getElementById('btnApprovePendingBku')?.classList.toggle('hidden', !canApp);
+
+      document.getElementById('bkuTableBody').innerHTML = list.length ? list.map(b => {
+        const isIn = b.Jenis_BKU === 'PENERIMAAN' || b.Jenis_BKU === 'PUNGUT_PAJAK';
+        const stCls = b.Status_Kepsek === 'Disetujui Kepsek' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 whitespace-nowrap"><div class="font-bold">${escHtml(b.Tanggal_Trx)}</div><div class="text-[10px] font-mono text-slate-500">${escHtml(b.No_Bukti)}</div></td>
+            <td class="py-2 px-3"><div class="font-bold">${escHtml(b.Unit_Sekolah)}</div><span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-900 font-bold text-[10px]">${escHtml(b.Kategori_Trx)}</span></td>
+            <td class="py-2 px-3"><div class="font-semibold text-slate-800">${escHtml(b.Standar_SNP || '-')}</div><div class="text-[10px] text-slate-500">COA ${escHtml(b.Kode_COA_Keu)} &bull; ${escHtml(b.ID_Akun_Keu)}</div></td>
+            <td class="py-2 px-3"><div class="font-bold text-slate-900">${escHtml(b.Uraian)}</div><div class="text-[10px] text-slate-500">${escHtml(b.Nama_Pihak)} &bull; SIPLah/Ref: ${escHtml(b.No_SIPLah_Ref || '-')}</div></td>
+            <td class="py-2 px-3 text-right font-extrabold whitespace-nowrap ${isIn ? 'text-emerald-700' : 'text-rose-700'}">${isIn ? '+' : '-'}${formatRp(b.Nominal)}</td>
+            <td class="py-2 px-3 text-right text-[10px]">${b.PPn_Nominal ? `PPn: ${formatRp(b.PPn_Nominal)}<br>` : ''}${b.PPh_Nominal ? `${escHtml(b.PPh_Jenis || 'PPh')}: ${formatRp(b.PPh_Nominal)}` : (!b.PPn_Nominal ? '-' : '')}</td>
+            <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold ${stCls}">${escHtml(b.Status_Kepsek)}</span><div class="text-[9.5px] text-slate-400 mt-0.5">Sync Keu: ${escHtml(b.Masuk_Kas_Keuangan)}</div></td>
+            <td class="py-2 px-3 text-center whitespace-nowrap space-x-1">
+              ${(canApp && b.Status_Kepsek !== 'Disetujui Kepsek') ? `<button type="button" onclick="approveSingleBku('${escHtml(b.ID_BKU)}')" class="px-2 py-1 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">ACC Kepsek</button>` : ''}
+              ${!isViewerOnly() ? `<button type="button" onclick="deleteBku('${escHtml(b.ID_BKU)}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-bold text-[10px]">Hapus</button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('') : `<tr><td colspan="8" class="py-8 text-center text-slate-400">Belum ada transaksi BKU pada filter ini.</td></tr>`;
+    }
+
+    function openBkuModal(jenis) {
+      const f = getActiveBosFilters();
+      document.getElementById('bkuId').value = '';
+      document.getElementById('bkuJenis').value = jenis || 'PENGELUARAN';
+      document.getElementById('bkuUnit').value = f.unit !== 'ALL' ? f.unit : 'SDIT Al Qalam';
+      document.getElementById('bkuTanggal').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('bkuNominal').value = '';
+      document.getElementById('bkuPihak').value = '';
+      document.getElementById('bkuSiplah').value = '';
+      document.getElementById('bkuUraian').value = '';
+      document.getElementById('bkuPpn').value = 0;
+      document.getElementById('bkuPphNom').value = 0;
+      document.getElementById('bkuStatusKepsek').value = canKepsekApprove() ? 'Disetujui Kepsek' : 'Disetujui Kepsek';
+      onBkuJenisOrUnitChange();
+      openModal('bkuModal');
+    }
+
+    function onBkuJenisOrUnitChange() {
+      const jenis = document.getElementById('bkuJenis').value;
+      const unit = document.getElementById('bkuUnit').value;
+      const katSel = document.getElementById('bkuKategori');
+      const isKeluar = jenis === 'PENGELUARAN';
+      const isMasuk = jenis === 'PENERIMAAN';
+      const isPajak = jenis.indexOf('PAJAK') >= 0;
+
+      if (isMasuk) {
+        katSel.innerHTML = `<option value="TAHAP_1">Dana BOS Tahap 1 (Jan–Jun)</option><option value="TAHAP_2">Dana BOS Tahap 2 (Jul–Des)</option><option value="SILPA">SILPA Tahun Lalu</option><option value="BUNGA_BANK">Jasa Giro / Bunga Bank BOS</option>`;
+      } else if (isKeluar) {
+        katSel.innerHTML = `<option value="OPERASIONAL_5501">Belanja Operasional BOSP (COA 5501)</option><option value="MODAL_5502">Belanja Modal, Aset &amp; Buku (COA 5502)</option><option value="HONOR_HRIS">Honorarium Guru/Tendik HRIS (COA 5501)</option>`;
+      } else {
+        katSel.innerHTML = `<option value="PAJAK_PPN">PPn (11%)</option><option value="PAJAK_PPH21">PPh Pasal 21</option><option value="PAJAK_PPH22">PPh Pasal 22</option><option value="PAJAK_PPH23">PPh Pasal 23</option>`;
+      }
+
+      document.getElementById('bkuRkasSelectWrap').classList.toggle('hidden', !isKeluar);
+      document.getElementById('bkuPajakBelanjaWrap').classList.toggle('hidden', !isKeluar);
+      if (isKeluar) {
+        const yr = getActiveBosFilters().year;
+        const rList = (bosState.rkasItems || []).filter(r => r.Tahun_Anggaran === yr && r.Unit_Sekolah === unit);
+        document.getElementById('bkuRkasSelect').innerHTML = `<option value="">-- Tanpa Tautan RKAS Spesifik --</option>` + rList.map(r => `<option value="${escHtml(r.ID_RKAS_BOS)}">${escHtml(r.Kode_Kegiatan || r.ID_RKAS_BOS)} • ${escHtml(r.Uraian_Belanja)} (Sisa: ${formatRp(r.Sisa_Anggaran)})</option>`).join('');
+      }
+      document.getElementById('bkuMasukKeuChk').checked = !isPajak;
+      onBkuKategoriChange();
+    }
+
+    function onBkuKategoriChange() {
+      const jenis = document.getElementById('bkuJenis').value;
+      const kat = document.getElementById('bkuKategori').value;
+      const showHris = (jenis === 'PENGELUARAN' && kat === 'HONOR_HRIS');
+      document.getElementById('bkuHrisEmpWrap').classList.toggle('hidden', !showHris);
+      document.getElementById('bkuAutoAsetWrap').classList.toggle('hidden', !(jenis === 'PENGELUARAN' && kat === 'MODAL_5502'));
+      if (kat === 'SILPA') document.getElementById('bkuMasukKeuChk').checked = false;
+      else if (jenis === 'PENERIMAAN') document.getElementById('bkuMasukKeuChk').checked = true;
+
+      if (showHris) {
+        const empSel = document.getElementById('bkuHrisEmpSelect');
+        empSel.innerHTML = `<option value="">-- Pilih Pegawai dari HRIS Utama --</option>` + (bosState.hrisEmployees || []).map(p => `<option value="${escHtml(p.ID_Pegawai)}">${escHtml(p.Nama_Lengkap)} (${escHtml(p.Status_Kepegawaian)} • ${escHtml(p.Unit_Kerja)})</option>`).join('');
+      }
+    }
+
+    function onBkuHrisPick() {
+      const pid = document.getElementById('bkuHrisEmpSelect').value;
+      const emp = (bosState.hrisEmployees || []).find(e => e.ID_Pegawai === pid);
+      const hint = document.getElementById('bkuHrisInfoHint');
+      if (!emp) { if (hint) hint.innerText = ''; return; }
+      document.getElementById('bkuPihak').value = emp.Nama_Lengkap;
+      if (!document.getElementById('bkuUraian').value) document.getElementById('bkuUraian').value = `Honorarium BOS - ${emp.Nama_Lengkap} (${emp.Jabatan})`;
+      if (hint) hint.innerText = `Status HRIS: ${emp.Status_Kepegawaian} | Gaji HRIS terakhir (${emp.Periode_HRIS_Terakhir || '-'}): ${formatRp(emp.Gaji_HRIS_Terakhir)}`;
+    }
+
+    function onBkuRkasPick() {
+      const rid = document.getElementById('bkuRkasSelect').value;
+      const r = (bosState.rkasItems || []).find(x => x.ID_RKAS_BOS === rid);
+      if (!r) return;
+      if (!document.getElementById('bkuUraian').value) document.getElementById('bkuUraian').value = r.Uraian_Belanja;
+      if (r.Kategori_Akun_Keu === '5502' && document.getElementById('bkuKategori').value !== 'MODAL_5502') {
+        document.getElementById('bkuKategori').value = 'MODAL_5502';
+        onBkuKategoriChange();
+      }
+    }
+
+    async function submitBkuForm(e) {
+      e.preventDefault();
+      const jenis = document.getElementById('bkuJenis').value;
+      const kat = document.getElementById('bkuKategori').value;
+      const rid = document.getElementById('bkuRkasSelect')?.value || '';
+      const rk = (bosState.rkasItems || []).find(x => x.ID_RKAS_BOS === rid);
+      const unit = document.getElementById('bkuUnit').value;
+      const tgl = document.getElementById('bkuTanggal').value;
+
+      const res = await callBosApi('saveBkuTransactionBos', [{
+        ID_BKU: document.getElementById('bkuId').value,
+        Tahun_Anggaran: tgl.slice(0, 4) || getActiveBosFilters().year,
+        Tanggal_Trx: tgl,
+        Unit_Sekolah: unit,
+        Jenis_BKU: jenis,
+        Kategori_Trx: kat,
+        ID_RKAS_BOS: rid,
+        Kode_Kegiatan: rk ? rk.Kode_Kegiatan : '',
+        Standar_SNP: rk ? rk.Standar_SNP : '',
+        Pegawai_ID_HRIS: kat === 'HONOR_HRIS' ? (document.getElementById('bkuHrisEmpSelect')?.value || '') : '',
+        Nama_Pihak: document.getElementById('bkuPihak').value.trim(),
+        No_SIPLah_Ref: document.getElementById('bkuSiplah').value.trim(),
+        Uraian: document.getElementById('bkuUraian').value.trim(),
+        Nominal: Number(document.getElementById('bkuNominal').value || 0),
+        PPn_Nominal: Number(document.getElementById('bkuPpn').value || 0),
+        PPh_Jenis: document.getElementById('bkuPphJenis').value,
+        PPh_Nominal: Number(document.getElementById('bkuPphNom').value || 0),
+        Masuk_Kas_Keuangan: document.getElementById('bkuMasukKeuChk').checked ? 'Ya' : 'Tidak',
+        Status_Kepsek: document.getElementById('bkuStatusKepsek').value,
+        Approved_By: document.getElementById('bkuStatusKepsek').value === 'Disetujui Kepsek' ? (bosState.user?.Nama_Lengkap || `Kepala Sekolah ${unit}`) : '',
+        Auto_Buat_Aset: kat === 'MODAL_5502' && document.getElementById('bkuAutoAsetChk').checked,
+        Aset_Kategori: document.getElementById('bkuAsetKat').value,
+        Aset_Qty: Number(document.getElementById('bkuAsetQty').value || 1),
+        Aset_Satuan: document.getElementById('bkuAsetSatuan').value,
+        Created_By: bosState.user?.Nama_Lengkap || 'Bendahara BOS'
+      }]);
+      closeModal('bkuModal');
+      await reloadBosData(false, false);
+    }
+
+    async function approveSingleBku(id) {
+      await callBosApi('approveBkuKepsek', [{ ids: [id], status: 'Disetujui Kepsek', approver: bosState.user?.Nama_Lengkap || 'Kepala Sekolah' }]);
+      await reloadBosData(false, false);
+    }
+    async function approvePendingBkuBatchKepsek() {
+      const m = computeBosMetrics();
+      const ids = m.bkus.filter(b => b.Status_Kepsek !== 'Disetujui Kepsek').map(b => b.ID_BKU);
+      if (!ids.length) { alert('Tidak ada BKU menunggu persetujuan Kepala Sekolah.'); return; }
+      await callBosApi('approveBkuKepsek', [{ ids, status: 'Disetujui Kepsek', approver: bosState.user?.Nama_Lengkap || 'Kepala Sekolah' }]);
+      await reloadBosData(false, false);
+    }
+    async function deleteBku(id) {
+      if (!confirm('Hapus transaksi BKU ini?')) return;
+      await callBosApi('deleteBkuTransactionBos', [id, bosState.user?.Nama_Lengkap || 'Admin BOS']);
+      await reloadBosData(false, false);
+    }
+
+    function openBulkBkuModal() { bulkBkuValid = []; document.getElementById('bulkBkuFileInput').value = ''; document.getElementById('bulkBkuPreviewWrap').innerHTML = ''; openModal('bulkBkuModal'); }
+    function downloadBulkBkuTemplate() {
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([
+        { Tanggal_Trx: '2026-03-15', Unit_Sekolah: 'SDIT Al Qalam', Jenis_BKU: 'PENERIMAAN', Kategori_Trx: 'TAHAP_1', Nama_Pihak: 'Kemdikbud', Uraian: 'Penyaluran Dana BOS Tahap 1 SDIT', Nominal: 45000000, PPn_Nominal: 0, PPh_Jenis: '', PPh_Nominal: 0, No_SIPLah_Ref: 'SP2D-BOS-01', Masuk_Kas_Keuangan: 'Ya' },
+        { Tanggal_Trx: '2026-04-10', Unit_Sekolah: 'SDIT Al Qalam', Jenis_BKU: 'PENGELUARAN', Kategori_Trx: 'MODAL_5502', Nama_Pihak: 'CV Mitra Buku', Uraian: 'Pengadaan Buku Teks Perpustakaan', Nominal: 8500000, PPn_Nominal: 0, PPh_Jenis: 'PPh 22', PPh_Nominal: 127500, No_SIPLah_Ref: 'SIPLAH-001', Masuk_Kas_Keuangan: 'Ya' }
+      ]), 'BKU_BOS');
+      XLSX.writeFile(wb, `Template_BKU_BOS_${getActiveBosFilters().year}.xlsx`);
+    }
+    function handleBulkBkuExcel(inp) {
+      const file = inp.files?.[0]; if (!file) return;
+      const rd = new FileReader();
+      rd.onload = ev => {
+        const wb = XLSX.read(ev.target.result, { type: 'array' });
+        const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+        bulkBkuValid = raw.filter(r => parseNumInput(r.Nominal) > 0).map(r => ({
+          Tanggal_Trx: String(r.Tanggal_Trx || new Date().toISOString().slice(0, 10)).trim(),
+          Unit_Sekolah: String(r.Unit_Sekolah || 'SDIT Al Qalam').trim(),
+          Jenis_BKU: String(r.Jenis_BKU || 'PENGELUARAN').trim().toUpperCase(),
+          Kategori_Trx: String(r.Kategori_Trx || 'OPERASIONAL_5501').trim().toUpperCase(),
+          Nama_Pihak: String(r.Nama_Pihak || '-').trim(),
+          Uraian: String(r.Uraian || 'BKU Import').trim(),
+          Nominal: parseNumInput(r.Nominal),
+          PPn_Nominal: parseNumInput(r.PPn_Nominal || 0),
+          PPh_Jenis: String(r.PPh_Jenis || '').trim(),
+          PPh_Nominal: parseNumInput(r.PPh_Nominal || 0),
+          No_SIPLah_Ref: String(r.No_SIPLah_Ref || '-').trim(),
+          Masuk_Kas_Keuangan: String(r.Masuk_Kas_Keuangan || 'Ya').trim()
+        }));
+        document.getElementById('bulkBkuSummary').innerText = `${bulkBkuValid.length} transaksi BKU valid.`;
+        document.getElementById('btnSaveBulkBku').disabled = !bulkBkuValid.length;
+        document.getElementById('bulkBkuPreviewWrap').innerHTML = `<table class="w-full text-[11px]"><thead class="bg-slate-50"><tr><th class="p-2 text-left">Tgl &amp; Unit</th><th class="p-2 text-left">Jenis / Kat</th><th class="p-2 text-left">Uraian</th><th class="p-2 text-right">Nominal</th></tr></thead><tbody>${bulkBkuValid.map(v => `<tr class="border-t"><td class="p-2">${escHtml(v.Tanggal_Trx)} • ${escHtml(v.Unit_Sekolah)}</td><td class="p-2">${escHtml(v.Jenis_BKU)} (${escHtml(v.Kategori_Trx)})</td><td class="p-2">${escHtml(v.Uraian)}</td><td class="p-2 text-right font-bold">${formatRp(v.Nominal)}</td></tr>`).join('')}</tbody></table>`;
+      };
+      rd.readAsArrayBuffer(file);
+    }
+    async function submitBulkBku() {
+      const res = await callBosApi('uploadBulkBkuBos', [{ items: bulkBkuValid, actor: bosState.user?.Nama_Lengkap || 'Bendahara BOS' }]);
+      alert(`Berhasil menyimpan ${res.count} transaksi BKU BOS.`);
+      closeModal('bulkBkuModal');
+      await reloadBosData(false, false);
+    }
+
+    function openTutupBukuModal() {
+      const f = getActiveBosFilters();
+      document.getElementById('tbUnit').value = f.unit !== 'ALL' ? f.unit : 'SDIT Al Qalam';
+      recalcTutupBukuPreview();
+      openModal('tutupBukuModal');
+    }
+    function recalcTutupBukuPreview() {
+      const yr = getActiveBosFilters().year;
+      const unit = document.getElementById('tbUnit').value;
+      const bln = document.getElementById('tbBulan').value || '01';
+      const um = computeBosMetrics(yr, unit);
+      const upTo = `${yr}-${bln}`;
+      const priorTrx = um.bkus.filter(b => b.Periode_Bulan < upTo);
+      const curTrx = um.bkus.filter(b => b.Periode_Bulan === upTo);
+      const saldoAwal = priorTrx.reduce((s, b) => s + ((b.Jenis_BKU === 'PENERIMAAN' || b.Jenis_BKU === 'PUNGUT_PAJAK') ? b.Nominal : -b.Nominal), 0);
+      const terima = curTrx.filter(b => b.Jenis_BKU === 'PENERIMAAN').reduce((s, b) => s + b.Nominal, 0);
+      const keluar = curTrx.filter(b => b.Jenis_BKU === 'PENGELUARAN').reduce((s, b) => s + b.Nominal, 0);
+      const pjkIn = curTrx.filter(b => b.Jenis_BKU === 'PUNGUT_PAJAK').reduce((s, b) => s + b.Nominal, 0);
+      const pjkOut = curTrx.filter(b => b.Jenis_BKU === 'SETOR_PAJAK').reduce((s, b) => s + b.Nominal, 0);
+      const saldoAkhir = saldoAwal + terima - keluar + pjkIn - pjkOut;
+      window.__tbCalc = { yr, unit, bln, namaBulan: CALENDAR_MONTHS_BOS.find(x => x.key === bln)?.label || bln, saldoAwal, terima, keluar, saldoAkhir, utangPajak: um.utangPajak };
+      document.getElementById('tbAutoCalcBox').innerHTML = `
+        <div class="flex justify-between"><span>Saldo Awal Bulan:</span><strong>${formatRp(saldoAwal)}</strong></div>
+        <div class="flex justify-between text-emerald-700"><span>Penerimaan Bulan Ini:</span><strong>${formatRp(terima)}</strong></div>
+        <div class="flex justify-between text-rose-700"><span>Pengeluaran Bulan Ini:</span><strong>${formatRp(keluar)}</strong></div>
+        <div class="flex justify-between border-t pt-1 font-extrabold text-teal-950"><span>Saldo Akhir Buku (BKU):</span><span>${formatRp(saldoAkhir)}</span></div>
+      `;
+    }
+    async function submitTutupBukuForm(e) {
+      e.preventDefault();
+      const c = window.__tbCalc || {};
+      await callBosApi('closeBosMonthBook', [{
+        Tahun_Anggaran: c.yr, Unit_Sekolah: c.unit, Bulan_Angka: c.bln, Nama_Bulan: c.namaBulan,
+        Saldo_Awal_Bulan: c.saldoAwal, Total_Penerimaan: c.terima, Total_Pengeluaran: c.keluar,
+        Saldo_Akhir_Buku: c.saldoAkhir, Saldo_Bank_Rek: Number(document.getElementById('tbBank').value || 0),
+        Saldo_Tunai: Number(document.getElementById('tbTunai').value || 0), Utang_Pajak_Belum_Setor: c.utangPajak,
+        Ditutup_Oleh: bosState.user?.Nama_Lengkap || 'Bendahara BOS'
+      }]);
+      closeModal('tutupBukuModal');
+      await reloadBosData(false, false);
+    }
+
+    /* ================= VIEW 5: HONOR HRIS & ASET BOS ================= */
+    function setHonorAsetTab(t) { honorAsetTab = t; syncBosSidebarActiveState(); renderHonorAsetView(); }
+    function renderHonorAsetView() {
+      document.getElementById('haTabHonor').className = `px-3 py-1.5 rounded-lg transition ${honorAsetTab === 'honor' ? 'bg-teal-800 text-white shadow' : 'text-slate-600'}`;
+      document.getElementById('haTabAset').className = `px-3 py-1.5 rounded-lg transition ${honorAsetTab === 'aset' ? 'bg-teal-800 text-white shadow' : 'text-slate-600'}`;
+      const f = getActiveBosFilters();
+      const m = computeBosMetrics();
+      const pane = document.getElementById('honorAsetContentPane');
+
+      if (honorAsetTab === 'honor') {
+        const honorList = m.bkus.filter(b => b.Jenis_BKU === 'PENGELUARAN' && (b.Kategori_Trx === 'HONOR_HRIS' || b.Pegawai_ID_HRIS));
+        pane.innerHTML = `
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 mb-3 flex flex-wrap justify-between gap-2">
+            <span><strong>Integrasi Honorarium BOS &harr; HRIS Utama:</strong> Memastikan penerima honor terdata di master kepegawaian HRIS dan porsi total (${m.pctHonor}%) tetap terkendali di bawah batas ${m.batasHonor}% Pagu BOS.</span>
+            <strong>Total Honor BOS: ${formatRp(m.belanjaHonor)}</strong>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-[10px] uppercase border-b"><tr><th class="p-2">Tanggal</th><th class="p-2">Unit</th><th class="p-2">Nama Pegawai (HRIS)</th><th class="p-2">Uraian</th><th class="p-2 text-right">Honor BOS</th><th class="p-2 text-right">PPh 21</th></tr></thead>
+              <tbody class="divide-y">${honorList.map(h => `<tr><td class="p-2">${escHtml(h.Tanggal_Trx)}</td><td class="p-2 font-bold">${escHtml(h.Unit_Sekolah)}</td><td class="p-2 font-semibold">${escHtml(h.Nama_Pihak)} <span class="text-[10px] text-slate-400">${escHtml(h.Pegawai_ID_HRIS)}</span></td><td class="p-2">${escHtml(h.Uraian)}</td><td class="p-2 text-right font-extrabold">${formatRp(h.Nominal)}</td><td class="p-2 text-right">${formatRp(h.PPh_Nominal)}</td></tr>`).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada pembayaran honorarium dari BOSP.</td></tr>`}</tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        const assets = (bosState.asetList || []).filter(a => a.Tahun_Anggaran === f.year && (f.unit === 'ALL' || a.Unit_Sekolah === f.unit));
+        pane.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-[10px] uppercase border-b"><tr><th class="p-2">Tgl</th><th class="p-2">Unit</th><th class="p-2">Nama Barang / Buku</th><th class="p-2">Kategori &amp; No Inv</th><th class="p-2 text-center">Qty</th><th class="p-2 text-right">Total Nilai</th><th class="p-2 text-center">Aksi</th></tr></thead>
+              <tbody class="divide-y">${assets.map(a => `<tr><td class="p-2">${escHtml(a.Tanggal_Perolehan)}</td><td class="p-2 font-bold">${escHtml(a.Unit_Sekolah)}</td><td class="p-2 font-semibold">${escHtml(a.Nama_Barang_Buku)}</td><td class="p-2">${escHtml(a.Kategori_Aset)} &bull; ${escHtml(a.No_Inventaris)}</td><td class="p-2 text-center">${a.Qty} ${escHtml(a.Satuan)}</td><td class="p-2 text-right font-extrabold">${formatRp(a.Total_Nilai)}</td><td class="p-2 text-center"><button type="button" onclick="deleteAsetBos('${escHtml(a.ID_Aset)}')" class="text-rose-700 font-bold text-[10px]">Hapus</button></td></tr>`).join('') || `<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada inventaris belanja modal BOS.</td></tr>`}</tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+
+    function openAsetBosModal() {
+      document.getElementById('astId').value = '';
+      document.getElementById('astTgl').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('astNama').value = '';
+      openModal('asetBosModal');
+    }
+    async function submitAsetBosForm(e) {
+      e.preventDefault();
+      await callBosApi('saveAsetBosItem', [{
+        ID_Aset: document.getElementById('astId').value,
+        Tahun_Anggaran: getActiveBosFilters().year,
+        Unit_Sekolah: document.getElementById('astUnit').value,
+        Tanggal_Perolehan: document.getElementById('astTgl').value,
+        Nama_Barang_Buku: document.getElementById('astNama').value.trim(),
+        Kategori_Aset: document.getElementById('astKat').value.trim(),
+        Qty: Number(document.getElementById('astQty').value || 1),
+        Harga_Satuan: Number(document.getElementById('astHarga').value || 0),
+        No_Inventaris: document.getElementById('astNoInv').value.trim(),
+        Lokasi_Ruang: document.getElementById('astLokasi').value.trim()
+      }]);
+      closeModal('asetBosModal');
+      await reloadBosData(false, false);
+    }
+    async function deleteAsetBos(id) {
+      await callBosApi('deleteAsetBosItem', [id]);
+      bosState.asetList = (bosState.asetList || []).filter(a => a.ID_Aset !== id);
+      renderHonorAsetView();
+    }
+
+    /* ================= VIEW 6: LAPORAN ================= */
+    function setBosLaporanTab(t) { bosLaporanTab = t; syncBosSidebarActiveState(); renderBosLaporanView(); }
+    function buildBosReportHtml() {
+      const m = computeBosMetrics();
+      if (bosLaporanTab === 'snp') {
+        const rows = BOS_STANDAR_SNP.map(snp => {
+          const ang = m.rkas.filter(r => r.Standar_SNP === snp).reduce((s, r) => s + r.Total_Anggaran, 0);
+          const rel = m.rkas.filter(r => r.Standar_SNP === snp).reduce((s, r) => s + r.Total_Realisasi, 0);
+          return `<tr><td class="p-2 font-semibold">${escHtml(snp)}</td><td class="p-2 text-right">${formatRp(ang)}</td><td class="p-2 text-right text-rose-700 font-bold">${formatRp(rel)}</td><td class="p-2 text-right font-extrabold">${formatRp(ang - rel)}</td></tr>`;
+        }).join('');
+        return `<table class="w-full text-xs border-collapse"><thead class="bg-teal-900 text-white text-[10px] uppercase"><tr><th class="p-2 text-left">8 Standar Nasional Pendidikan</th><th class="p-2 text-right">RKAS BOS</th><th class="p-2 text-right">Realisasi BKU</th><th class="p-2 text-right">Sisa Anggaran</th></tr></thead><tbody class="divide-y">${rows}</tbody></table>`;
+      }
+      if (bosLaporanTab === 'bkubulan') {
+        let running = 0;
+        const rows = CALENDAR_MONTHS_BOS.map(cm => {
+          const sub = m.bkus.filter(b => String(b.Periode_Bulan || b.Tanggal_Trx || '').slice(5, 7) === cm.key);
+          const inc = sub.filter(b => b.Jenis_BKU === 'PENERIMAAN').reduce((s, b) => s + b.Nominal, 0);
+          const out = sub.filter(b => b.Jenis_BKU === 'PENGELUARAN').reduce((s, b) => s + b.Nominal, 0);
+          running += (inc - out);
+          return `<tr><td class="p-2 font-bold">${cm.label} (${cm.tahap})</td><td class="p-2 text-right text-emerald-700 font-bold">${formatRp(inc)}</td><td class="p-2 text-right text-rose-700 font-bold">${formatRp(out)}</td><td class="p-2 text-right font-extrabold">${formatRp(running)}</td></tr>`;
+        }).join('');
+        return `<table class="w-full text-xs"><thead class="bg-teal-900 text-white text-[10px] uppercase"><tr><th class="p-2 text-left">Bulan (Jan–Des)</th><th class="p-2 text-right">Penerimaan</th><th class="p-2 text-right">Belanja BOSP</th><th class="p-2 text-right">Saldo Berjalan</th></tr></thead><tbody class="divide-y">${rows}</tbody></table>`;
+      }
+      if (bosLaporanTab === 'pajak') {
+        const pRows = m.bkus.filter(b => b.Jenis_BKU.indexOf('PAJAK') >= 0 || b.PPn_Nominal > 0 || b.PPh_Nominal > 0);
+        return `<table class="w-full text-xs"><thead class="bg-slate-800 text-white text-[10px]"><tr><th class="p-2 text-left">Tanggal</th><th class="p-2 text-left">Unit</th><th class="p-2 text-left">Jenis &amp; Uraian</th><th class="p-2 text-right">PPn</th><th class="p-2 text-right">PPh</th><th class="p-2 text-right">Pungut/Setor Langsung</th></tr></thead><tbody class="divide-y">${pRows.map(b => `<tr><td class="p-2">${escHtml(b.Tanggal_Trx)}</td><td class="p-2">${escHtml(b.Unit_Sekolah)}</td><td class="p-2">${escHtml(b.Uraian)}</td><td class="p-2 text-right">${formatRp(b.PPn_Nominal)}</td><td class="p-2 text-right">${formatRp(b.PPh_Nominal)}</td><td class="p-2 text-right font-bold">${b.Jenis_BKU.indexOf('PAJAK') >= 0 ? escHtml(b.Jenis_BKU) + ': ' + formatRp(b.Nominal) : '-'}</td></tr>`).join('') || '<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada catatan pajak.</td></tr>'}</tbody></table>`;
+      }
+      const tbs = (bosState.tutupBukuList || []).filter(t => t.Tahun_Anggaran === m.year && (m.unit === 'ALL' || t.Unit_Sekolah === m.unit));
+      return `<table class="w-full text-xs"><thead class="bg-slate-800 text-white text-[10px]"><tr><th class="p-2 text-left">Unit &amp; Bulan</th><th class="p-2 text-right">Saldo Awal</th><th class="p-2 text-right">Terima</th><th class="p-2 text-right">Belanja</th><th class="p-2 text-right">Saldo Akhir Buku</th><th class="p-2 text-left">Ditutup Oleh</th></tr></thead><tbody class="divide-y">${tbs.map(t => `<tr><td class="p-2 font-bold">${escHtml(t.Unit_Sekolah)} • ${escHtml(t.Nama_Bulan)}</td><td class="p-2 text-right">${formatRp(t.Saldo_Awal_Bulan)}</td><td class="p-2 text-right text-emerald-700">${formatRp(t.Total_Penerimaan)}</td><td class="p-2 text-right text-rose-700">${formatRp(t.Total_Pengeluaran)}</td><td class="p-2 text-right font-extrabold">${formatRp(t.Saldo_Akhir_Buku)}</td><td class="p-2">${escHtml(t.Ditutup_Oleh)}</td></tr>`).join('') || '<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada berita acara tutup buku.</td></tr>'}</tbody></table>`;
+    }
+
+    function renderBosLaporanView() {
+      ['snp', 'bkubulan', 'pajak', 'tutup'].forEach(t => {
+        const map = { snp: 'lapTabSnp', bkubulan: 'lapTabBkuBulan', pajak: 'lapTabPajak', tutup: 'lapTabTutup' };
+        const el = document.getElementById(map[t]);
+        if (el) el.className = `px-3 py-1.5 rounded-lg transition ${bosLaporanTab === t ? 'bg-teal-800 text-white shadow' : 'text-slate-600'}`;
+      });
+      document.getElementById('bosLaporanContentPane').innerHTML = buildBosReportHtml();
+    }
+
+    function printBosReportDocument() {
+      const m = computeBosMetrics();
+      document.getElementById('printBosArea').innerHTML = `
+        <div class="text-center border-b pb-3"><div class="font-extrabold text-sm">${escHtml(bosState.settings?.NAMA_LEMBAGA || 'YAYASAN ISLAM AL QALAM AMANAH UMMAT')}</div><div class="font-bold text-xs text-teal-900">LAPORAN PERTANGGUNGJAWABAN DANA BOSP • TAHUN ANGGARAN ${escHtml(m.year)} (${escHtml(m.unit === 'ALL' ? 'SDIT & SMPIT Al Qalam' : m.unit)})</div></div>
+        ${buildBosReportHtml()}
+      `;
+      openModal('printBosModal');
+    }
+
+    function exportAllBosExcel() {
+      const m = computeBosMetrics();
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(m.pagus), 'Pagu_BOS');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(m.rkas), 'RKAS_BOS_8SNP');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(m.bkus), 'BKU_BOS');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(bosState.asetList || []), 'Aset_Modal_BOS');
+      XLSX.writeFile(wb, `Laporan_ARKAS_BOSP_${m.year}.xlsx`);
+    }
+
+    /* ================= VIEW 7: SETTINGS & USER ================= */
+    function renderBosSettingsView() {
+      const s = bosState.settings || {};
+      document.getElementById('setSisIdInput').value = s.SIS_SPREADSHEET_ID || '';
+      document.getElementById('setHrisIdInput').value = s.HRIS_SPREADSHEET_ID || '';
+      document.getElementById('setKeuIdInput').value = s.KEUANGAN_SPREADSHEET_ID || '';
+      document.getElementById('setTaBosInput').value = s.TAHUN_ANGGARAN_AKTIF || '2026';
+      document.getElementById('setBatasHonorInput').value = s.BATAS_PERSEN_HONOR || '50';
+      document.getElementById('setTarifSditInput').value = s.TARIF_BOS_SDIT || '900000';
+      document.getElementById('setTarifSmpitInput').value = s.TARIF_BOS_SMPIT || '1100000';
+      document.getElementById('bosUsersTableBody').innerHTML = (bosState.users || []).map(u => `<tr><td class="p-2 font-mono font-bold">${escHtml(u.Username)}</td><td class="p-2">${escHtml(u.Nama_Lengkap)}</td><td class="p-2"><span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-900 font-bold text-[10px]">${escHtml(u.Role)}</span> ${escHtml(u.Unit_Akses)}</td><td class="p-2 text-center"><button type="button" onclick="deleteBosUserUI('${escHtml(u.ID_User)}')" class="text-rose-700 font-bold text-[10px]">Hapus</button></td></tr>`).join('');
+      document.getElementById('bosSpreadsheetInfoBox').innerHTML = `Spreadsheet ARKAS BOS: <a href="${escHtml(bosState.bosSpreadsheetUrl || '#')}" target="_blank" class="underline font-bold text-teal-800">${escHtml(bosState.bosSpreadsheetName || 'DATABASE_ARKAS_BOS_AL_QALAM')}</a>`;
+    }
+
+    async function submitBosSettingsForm(e) {
+      e.preventDefault();
+      const res = await callBosApi('updateBosSettings', [{
+        SIS_SPREADSHEET_ID: document.getElementById('setSisIdInput').value.trim(),
+        HRIS_SPREADSHEET_ID: document.getElementById('setHrisIdInput').value.trim(),
+        KEUANGAN_SPREADSHEET_ID: document.getElementById('setKeuIdInput').value.trim(),
+        TAHUN_ANGGARAN_AKTIF: document.getElementById('setTaBosInput').value.trim(),
+        BATAS_PERSEN_HONOR: document.getElementById('setBatasHonorInput').value.trim(),
+        TARIF_BOS_SDIT: document.getElementById('setTarifSditInput').value.trim(),
+        TARIF_BOS_SMPIT: document.getElementById('setTarifSmpitInput').value.trim()
+      }]);
+      bosState.settings = res.settings;
+      await reloadBosData(true, true);
+    }
+
+    function openBosUserModal() { document.getElementById('usrBosId').value = ''; document.getElementById('usrBosUsername').value = ''; document.getElementById('usrBosPwd').value = ''; document.getElementById('usrBosNama').value = ''; openModal('bosUserModal'); }
+    async function submitBosUserForm(e) {
+      e.preventDefault();
+      await callBosApi('saveBosUser', [{
+        ID_User: document.getElementById('usrBosId').value,
+        Username: document.getElementById('usrBosUsername').value.trim(),
+        Password: document.getElementById('usrBosPwd').value,
+        Nama_Lengkap: document.getElementById('usrBosNama').value.trim(),
+        Role: document.getElementById('usrBosRole').value,
+        Unit_Akses: document.getElementById('usrBosUnit').value
+      }]);
+      closeModal('bosUserModal');
+      await reloadBosData(false, false);
+    }
+    async function deleteBosUserUI(id) {
+      if (!confirm('Hapus user ini?')) return;
+      await callBosApi('deleteBosUser', [id]);
+      bosState.users = (bosState.users || []).filter(u => u.ID_User !== id);
+      renderBosSettingsView();
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (!isRunningInsideGas()) {
+        document.getElementById('cloudflareApiConfigWrap')?.classList.remove('hidden');
+        const gInp = document.getElementById('loginGasUrlInput');
+        if (gInp) gInp.value = getBosApiUrl();
+      }
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      try {
+        const saved = sessionStorage.getItem(STORAGE_BOS_USER);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.Username) {
+            await enterBosWorkspace(parsed);
+            return;
+          }
+        }
+      } catch (e) {}
+      clearLoginFormInputs();
+    });
+  </script>
+</body>
+</html>
