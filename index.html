@@ -1603,6 +1603,83 @@
       renderCurrentBosView();
     }
 
+    /* ================= SHARED PAGINATION HELPER (15/20/25/50/100/Semua) ================= */
+    const __bosPgState = {};
+    const __bosPgHandlers = {};
+    function applyBosTablePagination(key, rows, opts) {
+      const stKey = 'ALQALAM_PG_BOS_' + key;
+      if (!__bosPgState[key]) {
+        let defSize = 25;
+        try { const sv = localStorage.getItem(stKey); if (sv) defSize = sv === 'ALL' ? 999999 : (Number(sv) || 25); } catch (e) {}
+        __bosPgState[key] = { page: 1, size: defSize, lastFilterKey: null };
+      }
+      const st = __bosPgState[key];
+      const fKey = opts && opts.filterKey !== undefined ? String(opts.filterKey) : '';
+      if (st.lastFilterKey !== null && st.lastFilterKey !== fKey) st.page = 1;
+      st.lastFilterKey = fKey;
+      __bosPgHandlers[key] = opts.rerender;
+      const total = rows.length;
+      const effSize = st.size >= 999999 ? Math.max(1, total) : Math.max(1, st.size);
+      const totalPages = Math.max(1, Math.ceil(total / effSize));
+      if (st.page > totalPages) st.page = totalPages;
+      if (st.page < 1) st.page = 1;
+      const start = (st.page - 1) * effSize;
+      const end = Math.min(total, start + effSize);
+      const items = rows.slice(start, end);
+
+      let bar = opts.barId ? document.getElementById(opts.barId) : document.getElementById('pgBar_' + key);
+      if (!bar && opts.tbodyId) {
+        const tb = document.getElementById(opts.tbodyId);
+        const wrap = tb ? (tb.closest('.overflow-x-auto') || tb.closest('table')) : null;
+        if (wrap) {
+          bar = document.createElement('div');
+          bar.id = 'pgBar_' + key;
+          bar.className = 'pt-2.5 mt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]';
+          wrap.insertAdjacentElement('afterend', bar);
+        }
+      }
+      if (bar) {
+        const curOpt = st.size >= 999999 ? 'ALL' : String(st.size);
+        const winStart = Math.max(1, st.page - 2);
+        const winEnd = Math.min(totalPages, winStart + 4);
+        let pBtns = '';
+        for (let p = winStart; p <= winEnd; p++) {
+          pBtns += `<button type="button" onclick="__pgGoBos('${key}',${p})" class="px-2 py-1 rounded border text-[11px] ${p === st.page ? 'bg-teal-700 text-white border-teal-700 font-bold' : 'bg-white border-slate-200 hover:bg-slate-100'}">${p}</button>`;
+        }
+        bar.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2 text-slate-500">
+            <span>Halaman <strong class="text-slate-800">${st.page}</strong>/${totalPages} &bull; Baris <strong>${total ? start + 1 : 0}&ndash;${end}</strong> dari <strong>${total}</strong> data</span>
+            <label class="inline-flex items-center gap-1">
+              <span>| Tampil:</span>
+              <select onchange="__pgSizeBos('${key}',this.value)" class="border border-slate-200 rounded-md px-1.5 py-0.5 text-[11px] bg-slate-50 font-bold text-slate-700">
+                ${['15','20','25','50','100','ALL'].map(v => `<option value="${v}" ${curOpt === v ? 'selected' : ''}>${v === 'ALL' ? 'Semua' : v}</option>`).join('')}
+              </select>
+            </label>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="__pgGoBos('${key}',1)" ${st.page <= 1 ? 'disabled' : ''} class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40">&laquo;</button>
+            <button type="button" onclick="__pgGoBos('${key}',${st.page - 1})" ${st.page <= 1 ? 'disabled' : ''} class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40">&lsaquo;</button>
+            ${pBtns}
+            <button type="button" onclick="__pgGoBos('${key}',${st.page + 1})" ${st.page >= totalPages ? 'disabled' : ''} class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40">&rsaquo;</button>
+            <button type="button" onclick="__pgGoBos('${key}',${totalPages})" ${st.page >= totalPages ? 'disabled' : ''} class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40">&raquo;</button>
+          </div>
+        `;
+      }
+      return items;
+    }
+    window.__pgSizeBos = function (key, val) {
+      if (!__bosPgState[key]) __bosPgState[key] = { page: 1, size: 25, lastFilterKey: null };
+      __bosPgState[key].size = val === 'ALL' ? 999999 : (Number(val) || 25);
+      __bosPgState[key].page = 1;
+      try { localStorage.setItem('ALQALAM_PG_BOS_' + key, val); } catch (e) {}
+      if (typeof __bosPgHandlers[key] === 'function') __bosPgHandlers[key]();
+    };
+    window.__pgGoBos = function (key, page) {
+      if (!__bosPgState[key]) return;
+      __bosPgState[key].page = Math.max(1, Number(page) || 1);
+      if (typeof __bosPgHandlers[key] === 'function') __bosPgHandlers[key]();
+    };
+
     /* ================= VIEW 3: RKAS BOS ================= */
     function renderRkasBosView() {
       const m = computeBosMetrics();
@@ -1630,8 +1707,9 @@
 
       const canApp = canKepsekApprove();
       document.getElementById('btnApproveAllRkasKepsek')?.classList.toggle('hidden', !canApp);
+      const pageList = applyBosTablePagination('rkasBos', list, { tbodyId: 'rkasBosTableBody', filterKey: `${m.year}|${snpF}|${stF}|${q}|${list.length}`, rerender: renderRkasBosView });
 
-      document.getElementById('rkasBosTableBody').innerHTML = list.length ? list.map(r => {
+      document.getElementById('rkasBosTableBody').innerHTML = pageList.length ? pageList.map(r => {
         const stCls = r.Status_Pengesahan === 'Disahkan Kepsek' ? 'bg-emerald-100 text-emerald-800' : (r.Status_Pengesahan === 'Menunggu Kepsek' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700');
         return `
           <tr class="hover:bg-slate-50">
@@ -1826,8 +1904,9 @@
 
       const canApp = canKepsekApprove();
       document.getElementById('btnApprovePendingBku')?.classList.toggle('hidden', !canApp);
+      const pageList = applyBosTablePagination('bkuBos', list, { tbodyId: 'bkuTableBody', filterKey: `${m.year}|${bkuTab}|${mF}|${kF}|${q}|${list.length}`, rerender: renderBkuView });
 
-      document.getElementById('bkuTableBody').innerHTML = list.length ? list.map(b => {
+      document.getElementById('bkuTableBody').innerHTML = pageList.length ? pageList.map(b => {
         const isIn = b.Jenis_BKU === 'PENERIMAAN' || b.Jenis_BKU === 'PUNGUT_PAJAK';
         const stCls = b.Status_Kepsek === 'Disetujui Kepsek' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800';
         return `
@@ -2088,20 +2167,26 @@
           <div class="overflow-x-auto">
             <table class="w-full text-xs text-left">
               <thead class="bg-slate-50 text-[10px] uppercase border-b"><tr><th class="p-2">Tanggal</th><th class="p-2">Unit</th><th class="p-2">Nama Pegawai (HRIS)</th><th class="p-2">Uraian</th><th class="p-2 text-right">Honor BOS</th><th class="p-2 text-right">PPh 21</th></tr></thead>
-              <tbody class="divide-y">${honorList.map(h => `<tr><td class="p-2">${escHtml(h.Tanggal_Trx)}</td><td class="p-2 font-bold">${escHtml(h.Unit_Sekolah)}</td><td class="p-2 font-semibold">${escHtml(h.Nama_Pihak)} <span class="text-[10px] text-slate-400">${escHtml(h.Pegawai_ID_HRIS)}</span></td><td class="p-2">${escHtml(h.Uraian)}</td><td class="p-2 text-right font-extrabold">${formatRp(h.Nominal)}</td><td class="p-2 text-right">${formatRp(h.PPh_Nominal)}</td></tr>`).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada pembayaran honorarium dari BOSP.</td></tr>`}</tbody>
+              <tbody id="bosHonorTableBody" class="divide-y"></tbody>
             </table>
           </div>
+          <div id="pgBar_bosHonor" class="pt-2.5 mt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]"></div>
         `;
+        const hSlice = applyBosTablePagination('bosHonor', honorList, { barId: 'pgBar_bosHonor', filterKey: `${m.year}|${f.unit}|${honorList.length}`, rerender: renderHonorAsetView });
+        document.getElementById('bosHonorTableBody').innerHTML = hSlice.map(h => `<tr><td class="p-2">${escHtml(h.Tanggal_Trx)}</td><td class="p-2 font-bold">${escHtml(h.Unit_Sekolah)}</td><td class="p-2 font-semibold">${escHtml(h.Nama_Pihak)} <span class="text-[10px] text-slate-400">${escHtml(h.Pegawai_ID_HRIS)}</span></td><td class="p-2">${escHtml(h.Uraian)}</td><td class="p-2 text-right font-extrabold">${formatRp(h.Nominal)}</td><td class="p-2 text-right">${formatRp(h.PPh_Nominal)}</td></tr>`).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada pembayaran honorarium dari BOSP.</td></tr>`;
       } else {
         const assets = (bosState.asetList || []).filter(a => a.Tahun_Anggaran === f.year && (f.unit === 'ALL' || a.Unit_Sekolah === f.unit));
         pane.innerHTML = `
           <div class="overflow-x-auto">
             <table class="w-full text-xs text-left">
               <thead class="bg-slate-50 text-[10px] uppercase border-b"><tr><th class="p-2">Tgl</th><th class="p-2">Unit</th><th class="p-2">Nama Barang / Buku</th><th class="p-2">Kategori &amp; No Inv</th><th class="p-2 text-center">Qty</th><th class="p-2 text-right">Total Nilai</th><th class="p-2 text-center">Aksi</th></tr></thead>
-              <tbody class="divide-y">${assets.map(a => `<tr><td class="p-2">${escHtml(a.Tanggal_Perolehan)}</td><td class="p-2 font-bold">${escHtml(a.Unit_Sekolah)}</td><td class="p-2 font-semibold">${escHtml(a.Nama_Barang_Buku)}</td><td class="p-2">${escHtml(a.Kategori_Aset)} &bull; ${escHtml(a.No_Inventaris)}</td><td class="p-2 text-center">${a.Qty} ${escHtml(a.Satuan)}</td><td class="p-2 text-right font-extrabold">${formatRp(a.Total_Nilai)}</td><td class="p-2 text-center"><button type="button" onclick="deleteAsetBos('${escHtml(a.ID_Aset)}')" class="text-rose-700 font-bold text-[10px]">Hapus</button></td></tr>`).join('') || `<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada inventaris belanja modal BOS.</td></tr>`}</tbody>
+              <tbody id="bosAsetTableBody" class="divide-y"></tbody>
             </table>
           </div>
+          <div id="pgBar_bosAset" class="pt-2.5 mt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]"></div>
         `;
+        const aSlice = applyBosTablePagination('bosAset', assets, { barId: 'pgBar_bosAset', filterKey: `${f.year}|${f.unit}|${assets.length}`, rerender: renderHonorAsetView });
+        document.getElementById('bosAsetTableBody').innerHTML = aSlice.map(a => `<tr><td class="p-2">${escHtml(a.Tanggal_Perolehan)}</td><td class="p-2 font-bold">${escHtml(a.Unit_Sekolah)}</td><td class="p-2 font-semibold">${escHtml(a.Nama_Barang_Buku)}</td><td class="p-2">${escHtml(a.Kategori_Aset)} &bull; ${escHtml(a.No_Inventaris)}</td><td class="p-2 text-center">${a.Qty} ${escHtml(a.Satuan)}</td><td class="p-2 text-right font-extrabold">${formatRp(a.Total_Nilai)}</td><td class="p-2 text-center"><button type="button" onclick="deleteAsetBos('${escHtml(a.ID_Aset)}')" class="text-rose-700 font-bold text-[10px]">Hapus</button></td></tr>`).join('') || `<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada inventaris belanja modal BOS.</td></tr>`;
       }
     }
 
