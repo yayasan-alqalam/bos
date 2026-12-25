@@ -1630,7 +1630,7 @@
       let bar = opts.barId ? document.getElementById(opts.barId) : document.getElementById('pgBar_' + key);
       if (!bar && opts.tbodyId) {
         const tb = document.getElementById(opts.tbodyId);
-        const wrap = tb ? (tb.closest('.overflow-x-auto') || tb.closest('table')) : null;
+        const wrap = tb ? (tb.closest('.overflow-x-auto, .overflow-auto') || tb.closest('table')) : null;
         if (wrap) {
           bar = document.createElement('div');
           bar.id = 'pgBar_' + key;
@@ -2288,7 +2288,9 @@
       document.getElementById('setBatasHonorInput').value = s.BATAS_PERSEN_HONOR || '50';
       document.getElementById('setTarifSditInput').value = s.TARIF_BOS_SDIT || '900000';
       document.getElementById('setTarifSmpitInput').value = s.TARIF_BOS_SMPIT || '1100000';
-      document.getElementById('bosUsersTableBody').innerHTML = (bosState.users || []).map(u => {
+      const bosUsers = bosState.users || [];
+      const pageBosUsers = applyBosTablePagination('bosUsers', bosUsers, { tbodyId: 'bosUsersTableBody', filterKey: String(bosUsers.length), rerender: renderBosSettingsView });
+      document.getElementById('bosUsersTableBody').innerHTML = pageBosUsers.map(u => {
         const isNonaktif = String(u.Status_Aktif || 'Aktif').trim().toLowerCase() !== 'aktif';
         const statusBadge = isNonaktif ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-bold text-[9px]">Nonaktif</span>' : '';
         return `<tr>
