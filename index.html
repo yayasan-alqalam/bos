@@ -1078,25 +1078,17 @@
       const oldBtnHtml = btn ? btn.innerHTML : '';
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = `<span class="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span> <span>Memverifikasi &amp; Memuat...</span>`;
+        btn.innerHTML = `<span class="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span> <span>Memverifikasi Akun...</span>`;
       }
       try {
-        const BOS_IDB_KEY = 'ALQALAM_BOS_SNAP_V1';
-        const snap = await idbGetCacheBos_(BOS_IDB_KEY);
-        const clientVer = (snap && snap.dataVersion && snap.data && (Date.now() - (snap.savedAt || 0) < 900000)) ? snap.dataVersion : '';
         const res = await callBosApi('loginBosApp', [
           document.getElementById('loginUsername').value.trim(),
           document.getElementById('loginPassword').value,
-          true,
-          clientVer
+          false
         ]);
-        let bootData = res.initialData || null;
-        if (bootData && bootData.unchanged) {
-          bootData = (snap && snap.data) ? snap.data : null;
-        } else if (bootData && bootData.success && bootData.dataVersion) {
-          idbPutCacheBos_(BOS_IDB_KEY, { dataVersion: bootData.dataVersion, savedAt: Date.now(), data: bootData });
-        }
-        await enterBosWorkspace(res.user, bootData);
+        const snap = await idbGetCacheBos_('ALQALAM_BOS_SNAP_V1');
+        const hasSnap = !!(snap && snap.data && snap.data.success);
+        await enterBosWorkspace(res.user, hasSnap ? snap.data : null, hasSnap);
       } catch (err) {
         if (errBox) {
           errBox.innerText = err.message || 'Gagal login.';
@@ -1149,7 +1141,7 @@
       }
     }
 
-    async function enterBosWorkspace(user, preloadedData) {
+    async function enterBosWorkspace(user, preloadedData, needsBgSync) {
       bosState.user = user;
       try { sessionStorage.setItem(STORAGE_BOS_USER, JSON.stringify(user)); } catch (e) {}
       clearLoginFormInputs();
@@ -1158,18 +1150,22 @@
       document.getElementById('sidebarUserInitial').innerText = String(user.Nama_Lengkap || 'BOS').slice(0, 2).toUpperCase();
       document.getElementById('loginView').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
-      if (preloadedData && preloadedData.success) {
-        Object.assign(bosState, preloadedData);
-        populateBosSelectors();
-        updateBosConnBadges();
-      } else {
-        await reloadBosData(false, true);
-      }
       if (user.Unit_Akses && user.Unit_Akses !== 'Semua Unit') {
         const uf = document.getElementById('globalBosUnitFilter');
         if (uf) uf.value = user.Unit_Akses;
       }
-      switchBosView('dashboard');
+      if (preloadedData && preloadedData.success) {
+        Object.assign(bosState, preloadedData);
+        populateBosSelectors();
+        updateBosConnBadges();
+        switchBosView('dashboard');
+        if (needsBgSync) {
+          reloadBosData(false, true).catch(() => {});
+        }
+      } else {
+        switchBosView('dashboard');
+        await reloadBosData(false, true);
+      }
     }
 
     function logoutBosApp() {
@@ -1222,9 +1218,10 @@
       try {
         if (forceFullSync || !bosState.paguList.length) {
           const snap = !showToast ? await idbGetCacheBos_('ALQALAM_BOS_SNAP_V1') : null;
-          const clientVer = (!showToast && snap && snap.dataVersion && snap.data && (Date.now() - (snap.savedAt || 0) < 900000)) ? snap.dataVersion : '';
+          const clientVer = (!showToast && snap && snap.dataVersion && snap.data) ? snap.dataVersion : '';
           let data = await callBosApi('getInitialBosData', [!!showToast, clientVer]);
           if (data && data.unchanged && snap && snap.data) {
+            if (bosState.rkasItems && bosState.rkasItems.length) return;
             data = snap.data;
           } else if (data && data.unchanged) {
             data = await callBosApi('getInitialBosData', [true, '']);
@@ -2422,6 +2419,7 @@
         }
       } catch (e) {}
       clearLoginFormInputs();
+      try { callBosApi('ping', []).catch(() => {}); } catch (e) {}
     });
   </script>
 </body>
