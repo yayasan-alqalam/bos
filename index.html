@@ -258,6 +258,7 @@
             </div>
 
             <div id="rkasBosPaguBanner" class="grid grid-cols-1 md:grid-cols-4 gap-2.5"></div>
+            <div id="rkasYayasanRefPanel"></div>
 
             <div class="overflow-x-auto">
               <table class="w-full text-xs text-left">
@@ -386,6 +387,16 @@
               <div>
                 <label class="block font-bold mb-1">ID Spreadsheet Keuangan Yayasan (Konsolidasi ACC-BOS-SD &amp; SMP)</label>
                 <input id="setKeuIdInput" type="text" placeholder="Otomatis mencari DATABASE_KEUANGAN_YAYASAN_AL_QALAM jika kosong" class="w-full border rounded-xl px-3 py-2 font-mono text-[11px]">
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block font-bold mb-1">ID Spreadsheet Anggaran Yayasan (Anti Double-Budgeting)</label>
+                  <input id="setAnggaranIdInput" type="text" placeholder="Otomatis mencari DATABASE_ANGGARAN_AL_QALAM jika kosong" class="w-full border rounded-xl px-3 py-2 font-mono text-[11px]">
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">URL Web App Anggaran Yayasan (/exec)</label>
+                  <input id="setAnggaranUrlInput" type="text" placeholder="https://script.google.com/.../exec" class="w-full border rounded-xl px-3 py-2 font-mono text-[11px]">
+                </div>
               </div>
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
@@ -518,7 +529,7 @@
           </div>
           <div>
             <label class="block font-bold mb-1">Unit Sekolah</label>
-            <select id="rkBosUnit" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold">
+            <select id="rkBosUnit" onchange="checkRkasBosDuplicateYayasan()" class="w-full border rounded-xl px-2.5 py-2 bg-white font-bold">
               <option value="SDIT Al Qalam">SDIT Al Qalam</option>
               <option value="SMPIT Al Qalam">SMPIT Al Qalam</option>
             </select>
@@ -561,7 +572,8 @@
         </div>
         <div>
           <label class="block font-bold mb-1">Uraian Belanja / Kegiatan</label>
-          <input id="rkBosUraian" type="text" required placeholder="Contoh: Pembelian Buku Pengayaan Perpustakaan / Honor Pembina Ekskul" class="w-full border rounded-xl px-3 py-2 font-semibold">
+          <input id="rkBosUraian" type="text" required oninput="checkRkasBosDuplicateYayasan()" placeholder="Contoh: Pembelian Buku Pengayaan Perpustakaan / Honor Pembina Ekskul" class="w-full border rounded-xl px-3 py-2 font-semibold">
+          <div id="rkBosDupWarnBox" class="hidden mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-[11px]"></div>
         </div>
         <div class="grid grid-cols-4 gap-2">
           <div>
@@ -1704,6 +1716,7 @@
 
       const canApp = canKepsekApprove();
       document.getElementById('btnApproveAllRkasKepsek')?.classList.toggle('hidden', !canApp);
+      renderRkasYayasanRefPanel(m.unit);
       const pageList = applyBosTablePagination('rkasBos', list, { tbodyId: 'rkasBosTableBody', filterKey: `${m.year}|${snpF}|${stF}|${q}|${list.length}`, rerender: renderRkasBosView });
 
       document.getElementById('rkasBosTableBody').innerHTML = pageList.length ? pageList.map(r => {
@@ -1745,7 +1758,70 @@
       document.getElementById('rkBosTotal').value = item ? item.Total_Anggaran : 0;
       document.getElementById('rkBosStatus').value = item ? (item.Status_Pengesahan || 'Disahkan Kepsek') : (canKepsekApprove() ? 'Disahkan Kepsek' : 'Menunggu Kepsek');
       document.getElementById('rkBosCatatan').value = item ? (item.Catatan || '') : '';
+      checkRkasBosDuplicateYayasan();
       openModal('rkasBosModal');
+    }
+
+    function renderRkasYayasanRefPanel(unitFilter) {
+      const box = document.getElementById('rkasYayasanRefPanel');
+      if (!box) return;
+      const items = (bosState.anggaranRkasItems || []).filter(r =>
+        !unitFilter || unitFilter === 'ALL' || String(r.Unit_Sekolah || '').trim() === unitFilter
+      );
+      if (!bosState.anggaranConnected && !items.length) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = `
+        <details class="rounded-2xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 text-xs">
+          <summary class="cursor-pointer font-extrabold text-indigo-950 flex items-center justify-between">
+            <span>Referensi RKAS Yayasan (Cek Anti Double-Budgeting &bull; ${items.length} program ${unitFilter === 'ALL' ? 'SDIT & SMPIT' : escHtml(unitFilter)})</span>
+            <span class="text-[10px] font-semibold text-indigo-700">Klik untuk lihat / tutup</span>
+          </summary>
+          <div class="mt-2.5 max-h-52 overflow-y-auto bg-white rounded-xl border border-indigo-100 divide-y divide-slate-100">
+            ${items.length ? items.map(it => `
+              <div class="px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+                <div>
+                  <div class="font-bold text-slate-900">${escHtml(it.Nama_Program)} <span class="text-[10px] font-normal text-slate-500">(${escHtml(it.Tahun_Ajaran)} &bull; ${escHtml(it.Unit_Sekolah)})</span></div>
+                  <div class="text-[10px] text-slate-500">${escHtml(it.Kategori_Belanja || '-')} &bull; Kode ${escHtml(it.Kode_Pos || '-')}${it.Uraian_Kegiatan ? ' &bull; ' + escHtml(it.Uraian_Kegiatan) : ''}</div>
+                </div>
+                <div class="text-right font-mono font-extrabold text-indigo-900 shrink-0">${formatRp(it.Total_Anggaran)}</div>
+              </div>
+            `).join('') : `<div class="p-3 text-center text-slate-400">Belum ada item RKAS Yayasan untuk unit ini.</div>`}
+          </div>
+        </details>
+      `;
+    }
+
+    function checkRkasBosDuplicateYayasan() {
+      const box = document.getElementById('rkBosDupWarnBox');
+      if (!box) return;
+      const uraian = String(document.getElementById('rkBosUraian')?.value || '').toLowerCase().trim();
+      const unit = String(document.getElementById('rkBosUnit')?.value || '').trim();
+      const words = uraian.split(/\s+/).filter(w => w.length >= 4 && !/^(yang|untuk|dari|dengan|biaya|pembelian|pengadaan|kegiatan|belanja|paket)$/.test(w));
+      if (!words.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const matches = (bosState.anggaranRkasItems || []).filter(r => {
+        if (unit && String(r.Unit_Sekolah || '').trim() !== unit) return false;
+        const text = `${r.Nama_Program || ''} ${r.Uraian_Kegiatan || ''} ${r.Kategori_Belanja || ''}`.toLowerCase();
+        return words.some(w => text.includes(w));
+      }).slice(0, 4);
+
+      if (!matches.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = `
+        <div class="font-extrabold text-amber-900 mb-1">Peringatan Potensi Double-Budgeting dengan RKAS Yayasan (${escHtml(unit)}):</div>
+        <ul class="space-y-0.5 list-disc pl-4">
+          ${matches.map(m => `<li><strong>${escHtml(m.Nama_Program)}</strong> (${escHtml(m.Tahun_Ajaran)}) &mdash; Pagu <strong>${formatRp(m.Total_Anggaran)}</strong></li>`).join('')}
+        </ul>
+      `;
+      box.classList.remove('hidden');
     }
 
     function editRkasBos(id) {
@@ -2281,6 +2357,8 @@
       document.getElementById('setSisIdInput').value = s.SIS_SPREADSHEET_ID || '';
       document.getElementById('setHrisIdInput').value = s.HRIS_SPREADSHEET_ID || '';
       document.getElementById('setKeuIdInput').value = s.KEUANGAN_SPREADSHEET_ID || '';
+      document.getElementById('setAnggaranIdInput').value = s.ANGGARAN_SPREADSHEET_ID || '';
+      document.getElementById('setAnggaranUrlInput').value = s.ANGGARAN_WEB_APP_URL || '';
       document.getElementById('setTaBosInput').value = s.TAHUN_ANGGARAN_AKTIF || '2026';
       document.getElementById('setBatasHonorInput').value = s.BATAS_PERSEN_HONOR || '50';
       document.getElementById('setTarifSditInput').value = s.TARIF_BOS_SDIT || '900000';
@@ -2311,6 +2389,8 @@
         SIS_SPREADSHEET_ID: document.getElementById('setSisIdInput').value.trim(),
         HRIS_SPREADSHEET_ID: document.getElementById('setHrisIdInput').value.trim(),
         KEUANGAN_SPREADSHEET_ID: document.getElementById('setKeuIdInput').value.trim(),
+        ANGGARAN_SPREADSHEET_ID: document.getElementById('setAnggaranIdInput').value.trim(),
+        ANGGARAN_WEB_APP_URL: document.getElementById('setAnggaranUrlInput').value.trim(),
         TAHUN_ANGGARAN_AKTIF: document.getElementById('setTaBosInput').value.trim(),
         BATAS_PERSEN_HONOR: document.getElementById('setBatasHonorInput').value.trim(),
         TARIF_BOS_SDIT: document.getElementById('setTarifSditInput').value.trim(),
